@@ -1,3 +1,15 @@
+import {
+  add,
+  divide,
+  fromNumber,
+  multiply,
+  representsScaled,
+  roundedNumber,
+  roundScaled,
+  subtract,
+  withinAbsoluteLimit,
+  type Rational,
+} from "./rational";
 import type {
   AveragePriceCalculationResponse,
   AveragePriceInput,
@@ -14,13 +26,10 @@ const requiredFields: AveragePriceInputField[] = [
   "additionalPrice",
 ];
 
-const inputFields: AveragePriceInputField[] = [
-  ...requiredFields,
-  "targetPrice",
-];
-
 export const AVERAGE_PRICE_MAX_INPUT = 1_000_000_000_000;
 export const AVERAGE_PRICE_MAX_RESULT = Number.MAX_SAFE_INTEGER;
+const maxResult = BigInt(AVERAGE_PRICE_MAX_RESULT);
+const hundred = fromNumber(100);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -81,33 +90,16 @@ function hasValidInput(
   return requiredFields.every((field) => isFiniteNumber(input[field]));
 }
 
-function roundToDecimalPlaces(value: number, decimalPlaces: number): number {
-  if (!Number.isFinite(value) || !Number.isInteger(decimalPlaces)) {
-    throw new TypeError("A finite number and integer decimal places are required.");
-  }
-
-  const factor = 10 ** decimalPlaces;
-  return Math.round((value + Number.EPSILON) * factor) / factor;
-}
-
 export function roundAveragePriceWon(value: number): number {
-  return roundToDecimalPlaces(value, 2);
+  if (!Number.isFinite(value)) {
+    throw new TypeError("A finite number is required.");
+  }
+  const amount = fromNumber(value);
+  return roundedNumber(amount, roundScaled(amount, 2), 2);
 }
 
-function assertFiniteResult(
-  errors: AveragePriceValidationError[],
-  field: AveragePriceValidationField,
-  value: number,
-  label: string,
-) {
-  if (!Number.isFinite(value) || Math.abs(value) > AVERAGE_PRICE_MAX_RESULT) {
-    addError(
-      errors,
-      field,
-      "NON_FINITE_RESULT",
-      `${label} 계산 결과가 유효하지 않습니다. 입력값을 줄여 주세요.`,
-    );
-  }
+function percentage(part: Rational, base: Rational): Rational {
+  return multiply(divide(part, base), hundred);
 }
 
 export function validateAveragePriceInput(
@@ -151,33 +143,6 @@ export function validateAveragePriceInput(
     optional: true,
   });
 
-  if (errors.length > 0 || !hasValidInput(input)) {
-    return errors;
-  }
-
-  const totalQuantity = input.currentQuantity + input.additionalQuantity;
-
-  if (totalQuantity <= 0) {
-    addError(
-      errors,
-      "totalQuantity",
-      "MUST_BE_POSITIVE",
-      "총 보유 수량은 0보다 커야 합니다.",
-    );
-  }
-
-  for (const field of inputFields) {
-    const value = input[field];
-
-    if (typeof value === "undefined") {
-      continue;
-    }
-
-    if (isFiniteNumber(value)) {
-      assertFiniteResult(errors, field, value, field);
-    }
-  }
-
   return errors;
 }
 
@@ -190,134 +155,83 @@ export function calculateAveragePrice(
     return { success: false, errors };
   }
 
-  const existingInvestmentAmount =
-    input.currentQuantity * input.currentAveragePrice;
-  const additionalInvestmentAmount =
-    input.additionalQuantity * input.additionalPrice;
-  const totalQuantity = input.currentQuantity + input.additionalQuantity;
-  const totalInvestmentAmount =
-    existingInvestmentAmount + additionalInvestmentAmount;
-  const newAveragePrice = totalInvestmentAmount / totalQuantity;
-  const averagePriceChangeAmount = newAveragePrice - input.currentAveragePrice;
-  const averagePriceChangeRate =
-    (averagePriceChangeAmount / input.currentAveragePrice) * 100;
+  const currentQuantity = fromNumber(input.currentQuantity);
+  const currentPrice = fromNumber(input.currentAveragePrice);
+  const additionalQuantity = fromNumber(input.additionalQuantity);
+  const additionalPrice = fromNumber(input.additionalPrice);
+  const existingCost = multiply(currentQuantity, currentPrice);
+  const additionalCost = multiply(additionalQuantity, additionalPrice);
+  const quantity = add(currentQuantity, additionalQuantity);
+  const cost = add(existingCost, additionalCost);
+  const average = divide(cost, quantity);
+  const change = subtract(average, currentPrice);
 
-  const resultErrors: AveragePriceValidationError[] = [];
+  function finish(
+    value: Rational,
+    label: string,
+    places = 2,
+    field: AveragePriceValidationField = "result",
+  ): number {
+    if (!withinAbsoluteLimit(value, maxResult)) {
+      addError(
+        errors, field, "NON_FINITE_RESULT",
+        `${label} 계산 결과가 유효하지 않습니다. 입력값을 줄여 주세요.`,
+      );
+      return 0;
+    }
 
-  assertFiniteResult(
-    resultErrors,
-    "result",
-    existingInvestmentAmount,
-    "기존 투자금액",
-  );
-  assertFiniteResult(
-    resultErrors,
-    "result",
-    additionalInvestmentAmount,
-    "추가 투자금액",
-  );
-  assertFiniteResult(resultErrors, "totalQuantity", totalQuantity, "총 보유 수량");
-  assertFiniteResult(
-    resultErrors,
-    "result",
-    totalInvestmentAmount,
-    "총 투자금액",
-  );
-  assertFiniteResult(resultErrors, "result", newAveragePrice, "신규 평균 단가");
-  assertFiniteResult(
-    resultErrors,
-    "result",
-    averagePriceChangeRate,
-    "평균 단가 변화율",
-  );
-
-  const targetPrice = input.targetPrice;
-  const hasTargetPrice = isFiniteNumber(targetPrice);
-  const existingBreakEvenChangeRate = hasTargetPrice
-    ? ((input.currentAveragePrice - targetPrice) / targetPrice) * 100
-    : null;
-  const newBreakEvenChangeRate = hasTargetPrice
-    ? ((newAveragePrice - targetPrice) / targetPrice) * 100
-    : null;
-  const expectedValuationAmount = hasTargetPrice
-    ? totalQuantity * targetPrice
-    : null;
-  const expectedProfitLoss =
-    expectedValuationAmount === null
-      ? null
-      : expectedValuationAmount - totalInvestmentAmount;
-  const expectedProfitRate =
-    expectedProfitLoss === null
-      ? null
-      : (expectedProfitLoss / totalInvestmentAmount) * 100;
-
-  if (expectedValuationAmount !== null) {
-    assertFiniteResult(
-      resultErrors,
-      "result",
-      expectedValuationAmount,
-      "예상 평가금액",
-    );
+    const scaled = roundScaled(value, places);
+    const output = roundedNumber(value, scaled, places);
+    if ((field === "totalQuantity" && output === 0) || !representsScaled(output, scaled, places)) {
+      addError(
+        errors, field, "NON_FINITE_RESULT",
+        `${label}을(를) 표시 정밀도에서 표현할 수 없습니다. 입력값을 조정해 주세요.`,
+      );
+    }
+    return output;
   }
 
-  if (expectedProfitLoss !== null) {
-    assertFiniteResult(resultErrors, "result", expectedProfitLoss, "예상 손익");
+  const data = {
+    existingInvestmentAmount: finish(existingCost, "기존 투자금액"),
+    additionalInvestmentAmount: finish(additionalCost, "추가 투자금액"),
+    totalQuantity: finish(quantity, "총 보유 수량", 8, "totalQuantity"),
+    totalInvestmentAmount: finish(cost, "총 투자금액"),
+    newAveragePrice: finish(average, "신규 평균 단가"),
+    averagePriceChangeAmount: finish(change, "평균 단가 변화액"),
+    averagePriceChangeRate: finish(percentage(change, currentPrice), "평균 단가 변화율"),
+  };
+
+  if (!isFiniteNumber(input.targetPrice)) {
+    return errors.length > 0 ? { success: false, errors } : {
+      success: true,
+      data: {
+        ...data,
+        existingBreakEvenChangeRate: null,
+        newBreakEvenChangeRate: null,
+        expectedValuationAmount: null,
+        expectedProfitLoss: null,
+        expectedProfitRate: null,
+      },
+    };
   }
 
-  if (expectedProfitRate !== null) {
-    assertFiniteResult(resultErrors, "result", expectedProfitRate, "예상 수익률");
-  }
+  const target = fromNumber(input.targetPrice);
+  const valuation = multiply(quantity, target);
+  const profitLoss = subtract(valuation, cost);
+  const projection = {
+    existingBreakEvenChangeRate: finish(
+      percentage(subtract(currentPrice, target), target), "기존 평균 단가 도달 필요 변화율",
+    ),
+    newBreakEvenChangeRate: finish(
+      percentage(subtract(average, target), target), "신규 평균 단가 도달 필요 변화율",
+    ),
+    expectedValuationAmount: finish(valuation, "예상 평가금액"),
+    expectedProfitLoss: finish(profitLoss, "예상 손익"),
+    expectedProfitRate: finish(percentage(profitLoss, cost), "예상 수익률"),
+  };
 
-  if (existingBreakEvenChangeRate !== null) {
-    assertFiniteResult(
-      resultErrors,
-      "result",
-      existingBreakEvenChangeRate,
-      "기존 평균 단가 도달 필요 변화율",
-    );
-  }
-
-  if (newBreakEvenChangeRate !== null) {
-    assertFiniteResult(
-      resultErrors,
-      "result",
-      newBreakEvenChangeRate,
-      "신규 평균 단가 도달 필요 변화율",
-    );
-  }
-
-  if (resultErrors.length > 0) {
-    return { success: false, errors: resultErrors };
-  }
-
-  return {
+  return errors.length > 0 ? { success: false, errors } : {
     success: true,
-    data: {
-      existingInvestmentAmount: roundAveragePriceWon(existingInvestmentAmount),
-      additionalInvestmentAmount: roundAveragePriceWon(additionalInvestmentAmount),
-      totalQuantity: roundToDecimalPlaces(totalQuantity, 8),
-      totalInvestmentAmount: roundAveragePriceWon(totalInvestmentAmount),
-      newAveragePrice: roundAveragePriceWon(newAveragePrice),
-      averagePriceChangeAmount: roundAveragePriceWon(averagePriceChangeAmount),
-      averagePriceChangeRate: roundToDecimalPlaces(averagePriceChangeRate, 2),
-      existingBreakEvenChangeRate:
-        existingBreakEvenChangeRate === null
-          ? null
-          : roundToDecimalPlaces(existingBreakEvenChangeRate, 2),
-      newBreakEvenChangeRate:
-        newBreakEvenChangeRate === null
-          ? null
-          : roundToDecimalPlaces(newBreakEvenChangeRate, 2),
-      expectedValuationAmount:
-        expectedValuationAmount === null
-          ? null
-          : roundAveragePriceWon(expectedValuationAmount),
-      expectedProfitLoss:
-        expectedProfitLoss === null ? null : roundAveragePriceWon(expectedProfitLoss),
-      expectedProfitRate:
-        expectedProfitRate === null
-          ? null
-          : roundToDecimalPlaces(expectedProfitRate, 2),
-    },
+    data: { ...data, ...projection },
   };
 }

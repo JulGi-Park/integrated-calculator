@@ -98,7 +98,7 @@ function getErrorMessage(error: AveragePriceValidationError) {
     case "TOO_LARGE":
       return `${label}이 너무 큽니다. 1조 이하의 값으로 입력해 주세요.`;
     case "NON_FINITE_RESULT":
-      return "계산 결과가 유효하지 않습니다. 입력값을 줄여 주세요.";
+      return error.message;
   }
 }
 
@@ -492,7 +492,7 @@ export function AveragePriceCalculator() {
           <div className={styles.errorSummary} role="alert">
             입력값을 확인해 주세요.
             {generalErrors.map((error) => (
-              <span key={`${error.field}-${error.code}`}>
+              <span key={`${error.field}-${error.code}-${error.message}`}>
                 {getErrorMessage(error)}
               </span>
             ))}
