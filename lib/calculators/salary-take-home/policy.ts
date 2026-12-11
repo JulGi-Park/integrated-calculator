@@ -22,6 +22,7 @@ export const SALARY_TAKE_HOME_POLICY_2026 = {
   healthInsurance: {
     totalRateBasisPoints: 719,
     employeeShareDenominator: 2,
+    minimumTotalMonthlyPremium: 20_160,
     maximumTotalMonthlyPremium: 9_183_480,
   },
   longTermCareInsurance: {

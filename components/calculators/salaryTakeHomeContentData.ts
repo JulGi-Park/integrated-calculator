@@ -127,7 +127,7 @@ export const salaryTakeHomeCalculationCriteria = [
   },
   {
     title: "건강보험",
-    description: `직장가입자 총 보험료율 ${formatPercentFromBasisPoints(policy.healthInsurance.totalRateBasisPoints)}의 절반인 근로자 부담분 ${formatPercentFromBasisPoints(employeeHealthInsuranceRate)}를 월 과세 급여에 적용하고 원 미만을 버립니다.`,
+    description: `일반 직장가입자를 가정해 총 보험료율 ${formatPercentFromBasisPoints(policy.healthInsurance.totalRateBasisPoints)}의 절반인 근로자 부담분 ${formatPercentFromBasisPoints(employeeHealthInsuranceRate)}를 적용합니다. 2026년에는 총 월 보험료 하한 ${formatWon(policy.healthInsurance.minimumTotalMonthlyPremium)}·상한 ${formatWon(policy.healthInsurance.maximumTotalMonthlyPremium)}을 근로자와 사용자가 절반씩 부담합니다. 과세 급여가 0원이면 보험료도 0원으로 처리하며, 가입 제외·신고 보수월액과 실제 정산은 개인 상황에 따라 다를 수 있습니다.`,
   },
   {
     title: "장기요양보험",

@@ -9,7 +9,13 @@ export type SeveranceRawInputs = Record<SeveranceInputField, string>;
 export interface SeveranceStoredInputsV1 {
   version: 1;
   inputs: SeveranceRawInputs;
+  scheduleStatus?: SeveranceScheduleStatus;
 }
+
+export type SeveranceScheduleStatus =
+  | "unconfirmed"
+  | "consistent"
+  | "variable_or_unknown";
 
 export const SEVERANCE_STORAGE_KEY =
   "integrated-calculator:severance:inputs";
@@ -107,13 +113,37 @@ export function formatSeveranceAmountInput(value: string): string {
   return `${sign}${digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
 }
 
-export function serializeSeveranceInputs(inputs: SeveranceRawInputs): string {
+export function serializeSeveranceInputs(
+  inputs: SeveranceRawInputs,
+  scheduleStatus: SeveranceScheduleStatus = "unconfirmed",
+): string {
   const storedValue: SeveranceStoredInputsV1 = {
     version: SEVERANCE_STORAGE_VERSION,
     inputs: normalizeStoredInputs(inputs),
+    scheduleStatus,
   };
 
   return JSON.stringify(storedValue);
+}
+
+export function parseSeveranceScheduleStatus(
+  serializedValue: string,
+): SeveranceScheduleStatus {
+  try {
+    const parsed: unknown = JSON.parse(serializedValue);
+
+    if (
+      isRecord(parsed) &&
+      (parsed.scheduleStatus === "consistent" ||
+        parsed.scheduleStatus === "variable_or_unknown")
+    ) {
+      return parsed.scheduleStatus;
+    }
+  } catch {
+    // An old or malformed schedule marker must never confirm a stable schedule.
+  }
+
+  return "unconfirmed";
 }
 
 export function parseSeveranceStoredInputs(

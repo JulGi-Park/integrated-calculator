@@ -22,10 +22,12 @@ import {
   buildSeveranceResultText,
   formatSeveranceAmountInput,
   initialSeveranceInputs,
+  parseSeveranceScheduleStatus,
   parseSeveranceStoredInputs,
   SEVERANCE_STORAGE_KEY,
   serializeSeveranceInputs,
   type SeveranceRawInputs,
+  type SeveranceScheduleStatus,
 } from "./severanceClientUtils";
 import { ResultDecisionLayer } from "./ResultDecisionLayer";
 import { CalculatorLayout } from "@/components/ui/CalculatorLayout";
@@ -104,7 +106,8 @@ const fields: FieldDefinition[] = [
     type: "text",
     inputMode: "decimal",
     required: true,
-    description: "퇴직 전 4주 평균 기준입니다. 15시간 미만이면 비대상입니다.",
+    description:
+      "일정한 근무형태에서 퇴직 전 4주 평균을 입력합니다. 근무시간이 변동했거나 확인되지 않으면 확정 계산을 지원하지 않습니다.",
   },
 ];
 
@@ -233,6 +236,9 @@ export function SeveranceCalculator() {
   const [input, setInput] = useState<SeveranceRawInputs>(
     initialSeveranceInputs,
   );
+  const [scheduleStatus, setScheduleStatus] =
+    useState<SeveranceScheduleStatus>("unconfirmed");
+  const [scopeAttempted, setScopeAttempted] = useState(false);
   const [errors, setErrors] = useState<SeveranceValidationError[]>([]);
   const [result, setResult] = useState<SeveranceResult | null>(null);
   const [calculatedInput, setCalculatedInput] =
@@ -264,6 +270,7 @@ export function SeveranceCalculator() {
 
           if (restoredInput) {
             setInput(restoredInput);
+            setScheduleStatus(parseSeveranceScheduleStatus(storedValue));
           } else {
             window.localStorage.removeItem(SEVERANCE_STORAGE_KEY);
           }
@@ -310,7 +317,31 @@ export function SeveranceCalculator() {
       try {
         window.localStorage.setItem(
           SEVERANCE_STORAGE_KEY,
-          serializeSeveranceInputs(nextInput),
+          serializeSeveranceInputs(nextInput, scheduleStatus),
+        );
+      } catch {
+        // Storage failure must not block input or calculation.
+      }
+    }
+  }
+
+  function handleScheduleStatusChange(
+    event: ChangeEvent<HTMLInputElement>,
+  ) {
+    const nextStatus = event.currentTarget.value as SeveranceScheduleStatus;
+    setScheduleStatus(nextStatus);
+    setScopeAttempted(false);
+    setErrors([]);
+    setResult(null);
+    setCalculatedInput(null);
+    setIsResultStale(false);
+    setActionMessage("");
+
+    if (hasRestoredInputs.current) {
+      try {
+        window.localStorage.setItem(
+          SEVERANCE_STORAGE_KEY,
+          serializeSeveranceInputs(input, nextStatus),
         );
       } catch {
         // Storage failure must not block input or calculation.
@@ -364,6 +395,15 @@ export function SeveranceCalculator() {
         return;
       }
 
+      if (scheduleStatus !== "consistent") {
+        setScopeAttempted(true);
+        setErrors([]);
+        setResult(null);
+        setCalculatedInput(null);
+        setIsResultStale(false);
+        return;
+      }
+
       setErrors([]);
       setResult(response.data);
       setCalculatedInput(parsedInput as unknown as SeveranceInput);
@@ -381,6 +421,8 @@ export function SeveranceCalculator() {
     }
 
     setInput(initialSeveranceInputs);
+    setScheduleStatus("unconfirmed");
+    setScopeAttempted(false);
     setErrors([]);
     setResult(null);
     setCalculatedInput(null);
@@ -497,7 +539,9 @@ export function SeveranceCalculator() {
         <strong>입력 전 확인</strong>
         <p>
           퇴직일은 마지막 근무일이 아니라 다음 날입니다. 퇴직 전 3개월
-          임금총액은 해당 기간의 세전 임금을 합산해 한 번에 입력합니다.
+          임금총액은 해당 기간의 세전 임금을 합산해 한 번에 입력합니다. 주 15시간
+          이상·미만 근무가 바뀌었거나 근무 이력을 확인하지 못하면 이 계산기로
+          지급 대상과 금액을 확정할 수 없습니다.
         </p>
       </aside>
 
@@ -512,6 +556,44 @@ export function SeveranceCalculator() {
           </div>
 
           <div className={styles.fieldGrid}>
+            <fieldset className={styles.scheduleField}>
+              <legend>근무시간이 근속기간 전체에서 일정했나요?</legend>
+              <label>
+                <input
+                  type="radio"
+                  name="scheduleStatus"
+                  value="unconfirmed"
+                  checked={scheduleStatus === "unconfirmed"}
+                  onChange={handleScheduleStatusChange}
+                />
+                확인 필요
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="scheduleStatus"
+                  value="consistent"
+                  checked={scheduleStatus === "consistent"}
+                  onChange={handleScheduleStatusChange}
+                />
+                예, 근속기간 내내 같은 근무시간이었습니다
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="scheduleStatus"
+                  value="variable_or_unknown"
+                  checked={scheduleStatus === "variable_or_unknown"}
+                  onChange={handleScheduleStatusChange}
+                />
+                아니요, 변동했거나 확인되지 않습니다
+              </label>
+              <p className={styles.fieldDescription}>
+                이 계산기는 일정한 근무시간을 전제로 합니다. 주 15시간 이상·미만이
+                바뀌었거나 근무 이력을 확인하지 못하면 확정 금액을 계산하지 않습니다.
+              </p>
+            </fieldset>
+
             {fields.map(
               ({
                 name,
@@ -631,8 +713,14 @@ export function SeveranceCalculator() {
           <div className={styles.resultLive} aria-live="polite">
             {!result && errors.length === 0 && (
               <div className={styles.emptyResult}>
-                <span aria-hidden="true">₩</span>
-                <p>입력값을 채운 뒤 계산하면 예상 퇴직금을 보여드립니다.</p>
+                <span aria-hidden="true">{scopeAttempted ? "!" : "₩"}</span>
+                <p>
+                  {scopeAttempted
+                    ? "현재 계산 범위에서 산정할 수 없습니다. 근무시간이 변동했거나 확인되지 않으면 고용노동부 또는 전문가에게 근속기간별 요건을 확인하세요."
+                    : scheduleStatus === "consistent"
+                      ? "입력값을 채운 뒤 계산하면 예상 퇴직금을 보여드립니다."
+                      : "근무시간이 근속기간 전체에서 일정했는지 확인해야 계산할 수 있습니다. 이전 저장값은 보존되며, 확인 전에는 금액이나 대상 여부를 확정하지 않습니다."}
+                </p>
               </div>
             )}
 

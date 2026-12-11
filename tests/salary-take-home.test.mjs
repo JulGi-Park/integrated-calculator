@@ -10,6 +10,7 @@ import {
   SALARY_TAKE_HOME_POLICY_2026,
 } from "../lib/calculators/salary-take-home/policy.ts";
 import { MONTHLY_INCOME_TAX_TABLE_2026 } from "../lib/calculators/salary-take-home/income-tax-table.ts";
+import { calculateSocialInsurance } from "../lib/calculators/social-insurance/calculate.ts";
 
 const baseInput = {
   annualSalary: 36_000_000,
@@ -64,6 +65,46 @@ test("공식 고정 사례 1: 월 과세급여 300만원·가족 1명의 전체 
     policyYear: 2026,
     policyVerifiedAt: "2026-07-11",
   });
+});
+
+test("2026년 일반 직장가입자의 건강보험 하한과 장기요양 산식을 적용한다", () => {
+  const belowFloor = assertSuccess(
+    calculateSalaryTakeHome({ ...baseInput, annualSalary: 2_400_000 }),
+  );
+  assert.equal(belowFloor.monthlyTaxableSalary, 200_000);
+  assert.equal(belowFloor.healthInsurance, 10_080);
+  assert.equal(belowFloor.longTermCareInsurance, 1_324);
+  const socialInsuranceResponse = calculateSocialInsurance({
+    monthlySalary: 200_000,
+    nonTaxableAmount: 0,
+  });
+  assert.equal(socialInsuranceResponse.success, true);
+  if (socialInsuranceResponse.success) {
+    assert.equal(socialInsuranceResponse.data.employeeHealthInsurance, 10_080);
+    assert.equal(socialInsuranceResponse.data.employeeLongTermCare, 1_325);
+  }
+
+  const atLowerBoundary = assertSuccess(
+    calculateSalaryTakeHome({ ...baseInput, annualSalary: 3_364_668 }),
+  );
+  const atUpperSide = assertSuccess(
+    calculateSalaryTakeHome({ ...baseInput, annualSalary: 3_364_680 }),
+  );
+  assert.equal(atLowerBoundary.monthlyTaxableSalary, 280_389);
+  assert.equal(atUpperSide.monthlyTaxableSalary, 280_390);
+  assert.equal(atLowerBoundary.healthInsurance, 10_080);
+  assert.equal(atUpperSide.healthInsurance, 10_080);
+
+  const zeroTaxable = assertSuccess(
+    calculateSalaryTakeHome({
+      ...baseInput,
+      annualSalary: 12_000,
+      monthlyNonTaxableAmount: 1_000,
+    }),
+  );
+  assert.equal(zeroTaxable.monthlyTaxableSalary, 0);
+  assert.equal(zeroTaxable.healthInsurance, 0);
+  assert.equal(zeroTaxable.longTermCareInsurance, 0);
 });
 
 test("공식 고정 사례 2: 비과세 20만원·가족 3명·자녀 1명", () => {

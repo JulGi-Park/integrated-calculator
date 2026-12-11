@@ -146,7 +146,7 @@ export const severanceCalculationCriteria = [
   },
   {
     title: "주당 소정근로시간 요건",
-    description: `퇴직 전 4주 평균 1주 소정근로시간이 ${SEVERANCE_POLICY_2026.minimumAverageWeeklyContractHours}시간 이상이어야 합니다. ${SEVERANCE_POLICY_2026.minimumAverageWeeklyContractHours}시간 미만이면 비대상으로 계산합니다.`,
+    description: `근무시간이 일정한 경우에만 계산기에 입력한 퇴직 전 4주 평균 1주 소정근로시간을 전체 근속기간에 적용합니다. 주 ${SEVERANCE_POLICY_2026.minimumAverageWeeklyContractHours}시간 이상·미만이 반복되면 퇴직일에서 역산한 4주 단위로 요건을 판단하고 인정 기간을 합산해야 하므로 현재 계산 범위에서 금액과 대상 여부를 확정하지 않습니다.`,
   },
   {
     title: "퇴직일 입력 기준",
@@ -271,7 +271,7 @@ export const severanceFaqs: SeveranceFaq[] = [
   {
     question: "주 15시간 미만 근로자도 퇴직금 대상인가요?",
     answer:
-      "4주 평균 1주 소정근로시간이 15시간 미만이면 법정 퇴직금 대상에서 제외될 수 있습니다. 현재 계산기는 입력한 4주 평균 시간을 기준으로 기본 대상 여부를 안내합니다.",
+      "4주 평균 1주 소정근로시간이 15시간 미만인 4주 기간은 계속근로기간에서 제외될 수 있습니다. 15시간 이상·미만을 반복하면 퇴직일에서 역산해 4주 단위로 인정 기간을 산정해야 합니다. 현재 계산기는 변동 기간별 자동 산정을 지원하지 않으므로 대상 여부와 금액을 확정하지 않습니다.",
   },
   {
     question: "평균임금과 통상임금은 무엇이 다른가요?",
@@ -337,6 +337,12 @@ export const severanceSources: SeveranceSource[] = [
     title: "퇴직금 및 평균임금 산정공식 FAQ",
     criterion: "평균임금과 산정 방식 설명",
     href: "https://www.moel.go.kr/faq/faqView.do?seqRepeat=89",
+  },
+  {
+    organization: "고용노동부 1350",
+    title: "주 소정근로시간 변동 시 퇴직금 계속근로기간",
+    criterion: "퇴직일 기준 4주 단위 판단과 인정 기간 합산에 관한 상담 안내",
+    href: "https://1350.moel.go.kr/rtmview.do?id=1000317673",
   },
   {
     organization: "국가법령정보센터",

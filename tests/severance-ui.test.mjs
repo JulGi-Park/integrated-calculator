@@ -92,6 +92,11 @@ async function replaceValue(user, label, value) {
 }
 
 async function enterOfficialExample(user) {
+  await user.click(
+    screen.getByRole("radio", {
+      name: "예, 근속기간 내내 같은 근무시간이었습니다",
+    }),
+  );
   await replaceValue(user, "입사일", "2014-10-02");
   await replaceValue(user, "퇴직일", "2017-09-16");
   await replaceValue(user, "퇴직 전 3개월 임금총액", "7080000");
@@ -207,6 +212,68 @@ test("저장 입력을 복원하되 계산 결과는 복원하지 않는다", as
   assert.equal(screen.queryByText("예상 퇴직금"), null);
   assert.equal(screen.queryByRole("button", { name: "결과 복사" }), null);
   assert.equal(screen.queryByRole("button", { name: "공유" }), null);
+});
+
+test("확인값 없는 기존 저장 입력을 보존하고 근무형태 확인 전 결과를 막는다", async () => {
+  const legacyInputs = {
+    employmentStartDate: "2023-12-01",
+    retirementDate: "2026-12-01",
+    wagesForAveragePeriod: "9000000",
+    annualBonusTotal: "0",
+    annualLeaveAllowanceTotal: "0",
+    ordinaryDailyWage: "",
+    averageWeeklyContractHours: "16",
+  };
+  window.localStorage.setItem(
+    SEVERANCE_STORAGE_KEY,
+    JSON.stringify({ version: 1, inputs: legacyInputs }),
+  );
+  const user = userEvent.setup();
+  renderCalculator();
+  await screen.findByDisplayValue("2023-12-01");
+
+  assert.equal(screen.getByLabelText("4주 평균 주당 소정근로시간").value, "16");
+  assert.equal(screen.getByRole("radio", { name: "확인 필요" }).checked, true);
+  await user.click(screen.getByRole("button", { name: "퇴직금 계산하기" }));
+
+  assert.ok(screen.getByText(/현재 계산 범위에서 산정할 수 없습니다/));
+  assert.equal(screen.queryByText("예상 퇴직금"), null);
+  assert.equal(screen.queryByRole("button", { name: "결과 복사" }), null);
+  assert.equal(screen.queryByRole("button", { name: "공유" }), null);
+  assert.deepEqual(
+    JSON.parse(window.localStorage.getItem(SEVERANCE_STORAGE_KEY)).inputs,
+    legacyInputs,
+  );
+});
+
+test("정상 계산 후 근무시간 변동 상태로 바꾸면 금액·복사·공유가 즉시 무효화된다", async () => {
+  const user = userEvent.setup();
+  renderCalculator();
+  await enterOfficialExample(user);
+  await user.click(screen.getByRole("button", { name: "퇴직금 계산하기" }));
+  assert.ok(screen.getAllByText("7,868,434원").length >= 1);
+
+  await user.click(
+    screen.getByRole("radio", {
+      name: "아니요, 변동했거나 확인되지 않습니다",
+    }),
+  );
+  assert.equal(screen.queryByText("예상 퇴직금"), null);
+  assert.equal(screen.queryByRole("button", { name: "결과 복사" }), null);
+  assert.equal(screen.queryByRole("button", { name: "공유" }), null);
+
+  await user.click(screen.getByRole("button", { name: "퇴직금 계산하기" }));
+  assert.ok(screen.getByText(/현재 계산 범위에서 산정할 수 없습니다/));
+  assert.equal(screen.queryByText("7,868,434원"), null);
+
+  await user.click(
+    screen.getByRole("radio", {
+      name: "예, 근속기간 내내 같은 근무시간이었습니다",
+    }),
+  );
+  assert.equal(screen.queryByText("7,868,434원"), null);
+  await user.click(screen.getByRole("button", { name: "퇴직금 계산하기" }));
+  assert.ok(screen.getAllByText("7,868,434원").length >= 1);
 });
 
 for (const [name, storedValue] of [

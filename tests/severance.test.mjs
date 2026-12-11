@@ -38,6 +38,35 @@ function assertHasError(response, field, code) {
   );
 }
 
+test("주 14·15·16시간 기준 사례의 기존 계산값을 보존한다", () => {
+  const commonInput = {
+    employmentStartDate: "2023-12-01",
+    retirementDate: "2026-12-01",
+    wagesForAveragePeriod: 9_000_000,
+    annualBonusTotal: 0,
+    annualLeaveAllowanceTotal: 0,
+    ordinaryDailyWage: null,
+  };
+
+  const belowThreshold = assertSuccess(
+    calculateSeverance({ ...commonInput, averageWeeklyContractHours: 14 }),
+  );
+  assert.equal(belowThreshold.isBasicallyEligible, false);
+  assert.equal(belowThreshold.estimatedSeverance, 0);
+
+  const atThreshold = assertSuccess(
+    calculateSeverance({ ...commonInput, averageWeeklyContractHours: 15 }),
+  );
+  const aboveThreshold = assertSuccess(
+    calculateSeverance({ ...commonInput, averageWeeklyContractHours: 16 }),
+  );
+  for (const result of [atThreshold, aboveThreshold]) {
+    assert.equal(result.totalServiceDays, 1_096);
+    assert.equal(result.isBasicallyEligible, true);
+    assert.equal(result.estimatedSeverance, 8_909_228);
+  }
+});
+
 test("고용노동부 공식 예제의 중간값과 최종 퇴직금을 재현한다", () => {
   const data = assertSuccess(calculateSeverance(officialExampleInput));
 

@@ -360,17 +360,29 @@ export function calculateSalaryTakeHome(
     ),
     policy.nationalPension.contributionTruncationUnit,
   );
-  const healthInsurance = Math.min(
-    multiplyAndFloor(
-      monthlyTaxableSalary,
-      policy.healthInsurance.totalRateBasisPoints,
-      10_000 * policy.healthInsurance.employeeShareDenominator,
-    ),
-    Math.floor(
-      policy.healthInsurance.maximumTotalMonthlyPremium /
-        policy.healthInsurance.employeeShareDenominator,
-    ),
+  const calculatedEmployeeHealthInsurance = multiplyAndFloor(
+    monthlyTaxableSalary,
+    policy.healthInsurance.totalRateBasisPoints,
+    10_000 * policy.healthInsurance.employeeShareDenominator,
   );
+  const minimumEmployeeHealthInsurance = Math.floor(
+    policy.healthInsurance.minimumTotalMonthlyPremium /
+      policy.healthInsurance.employeeShareDenominator,
+  );
+  const maximumEmployeeHealthInsurance = Math.floor(
+    policy.healthInsurance.maximumTotalMonthlyPremium /
+      policy.healthInsurance.employeeShareDenominator,
+  );
+  const healthInsurance =
+    monthlyTaxableSalary === 0
+      ? 0
+      : Math.min(
+          maximumEmployeeHealthInsurance,
+          Math.max(
+            minimumEmployeeHealthInsurance,
+            calculatedEmployeeHealthInsurance,
+          ),
+        );
   const longTermCareInsurance = multiplyAndFloor(
     healthInsurance,
     policy.longTermCareInsurance.incomeRatePartsPerMillion,
