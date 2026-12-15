@@ -50,11 +50,21 @@ test("DSR 공식 산정 입력과 결과 항목을 렌더링한다", async () =>
   await settleMount();
   assert.ok(screen.getByLabelText("신규 대출 종류"));
   assert.ok(screen.getByLabelText("기존 대출 연간 DSR 원리금"));
+  assert.ok(screen.getByText(/이미 합계에 들어 있다면 중복해 더하지 마세요/));
   assert.ok(screen.getByLabelText("금리상승 시나리오"));
   assert.ok(screen.getByLabelText("담보물 지역"));
   assert.ok(screen.getByLabelText("금리 유형"));
   assert.ok(screen.getByRole("radio", { name: /일부 분할/ }));
   assert.ok(screen.getByText(/공식 정책 자동값이 아닙니다/));
+});
+
+test("전세보증금담보대출과 전세자금대출을 UI 안내에서 구분한다", async () => {
+  const user = userEvent.setup();
+  render(React.createElement(DsrCalculator));
+  await settleMount();
+  await user.selectOptions(screen.getByLabelText("신규 대출 종류"), "leaseDepositSecured");
+  assert.ok(screen.getByText(/일반 전세자금대출과 다른 유형입니다/));
+  assert.ok(screen.getByText(/산정만기는 4년입니다/));
 });
 
 test("신용대출 일시상환 P1 fixture를 UI에서 계산한다", async () => {

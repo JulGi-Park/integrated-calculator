@@ -2,6 +2,7 @@ import {
   dsrCautions,
   dsrCriteria,
   dsrExampleItems,
+  dsrLeaseLoanExampleItems,
   dsrFaqs,
   dsrPolicySummary,
   dsrSources,
@@ -38,6 +39,22 @@ export function DsrContent() {
         </p>
         <ul>
           {dsrExampleItems.map((item) => (
+            <li key={item.label}>
+              <strong>{item.label}</strong>: {item.value}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={styles.contentCard} aria-labelledby="dsr-lease-loan-example-heading">
+        <h2 id="dsr-lease-loan-example-heading">전세대출 이자 반영 예시</h2>
+        <p>
+          1주택자가 수도권·규제지역에서 임차인으로 대상 전세대출을 이용하고,
+          정책대출·경과규정 등 제외 사유가 없다고 가정한 단순 예시입니다.
+          실제 대상 여부와 인정 이자액은 금융회사에 확인하세요.
+        </p>
+        <ul>
+          {dsrLeaseLoanExampleItems.map((item) => (
             <li key={item.label}>
               <strong>{item.label}</strong>: {item.value}
             </li>
@@ -93,6 +110,22 @@ export function DsrContent() {
         <h3>스트레스 DSR 정책</h3>
         <ul className={styles.sourceList}>
           {dsrSources.filter((source) => source.category === "stressPolicy").map((source) => (
+            <li key={source.href}>
+              <a href={source.href} target="_blank" rel="noreferrer">
+                {source.organization} · {source.title}
+              </a>
+              <p>
+                {source.description} · 확인일 {source.verifiedAt}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <h3>전세대출 DSR 적용 범위</h3>
+        <p>
+          시행일 {dsrPolicySummary.leaseLoanEffectiveFrom} · 확인일 {dsrPolicySummary.leaseLoanVerifiedAt}
+        </p>
+        <ul className={styles.sourceList}>
+          {dsrSources.filter((source) => source.category === "leaseLoanDsr").map((source) => (
             <li key={source.href}>
               <a href={source.href} target="_blank" rel="noreferrer">
                 {source.organization} · {source.title}

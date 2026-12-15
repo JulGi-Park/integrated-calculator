@@ -9,10 +9,13 @@ import {
   DSR_DEBT_SERVICE_MATRIX,
   getDsrAssessmentMaturity,
 } from "../lib/calculators/dsr/index.ts";
+import { DSR_LEASE_LOAN_SCOPE_POLICY } from "../lib/calculators/dsr/debtServicePolicy.ts";
 import {
   dsrExampleItems,
   dsrFaqJsonLd,
   dsrFaqs,
+  dsrLeaseLoanExampleItems,
+  dsrSources,
 } from "../components/calculators/dsrContentData.ts";
 import { buildDsrResultText } from "../components/calculators/dsrClientUtils.ts";
 
@@ -311,6 +314,38 @@ test("FAQ 화면 데이터와 FAQPage JSON-LD 데이터가 일치한다", () => 
   );
 });
 
+test("전세대출 DSR 안내는 공식 적용대상·시행일·정책대출 제외·경과규정을 포함한다", () => {
+  assert.equal(DSR_LEASE_LOAN_SCOPE_POLICY.effectiveFrom, "2025-10-29");
+  assert.deepEqual(
+    DSR_LEASE_LOAN_SCOPE_POLICY.sources.map(({ href }) => href),
+    [
+      "https://www.fsc.go.kr/po020201/85518",
+      "https://www.fsc.go.kr/no010101/85432",
+    ],
+  );
+  const faq = dsrFaqs.find(({ question }) => question === "전세대출 이자는 언제 DSR에 반영되나요?");
+  assert.ok(faq);
+  for (const phrase of ["1주택자", "수도권·규제지역", "원금은 제외", "정책 목적", "2025년 10월 28일", "증액 없이 연장"]) {
+    assert.ok(faq.answer.includes(phrase), `Missing policy phrase: ${phrase}`);
+  }
+  assert.equal(
+    dsrFaqJsonLd.mainEntity.find(({ name }) => name === faq.question)?.acceptedAnswer.text,
+    faq.answer,
+  );
+  assert.equal(dsrSources.filter(({ category }) => category === "leaseLoanDsr").length, 2);
+});
+
+test("전세대출 예시는 4백만원 이자 반영으로 DSR 35%에서 43%로 바뀐다", () => {
+  assert.deepEqual(dsrLeaseLoanExampleItems.map(({ label, value }) => [label, value]), [
+    ["연소득", "50,000,000원"],
+    ["기존 다른 연간 DSR액", "17,500,000원"],
+    ["대상 전세대출 원금·금리", "1억원 · 연 4%"],
+    ["연간 이자상환액", "4,000,000원"],
+    ["반영 전 DSR", "35%"],
+    ["반영 후 DSR", "43%"],
+  ]);
+});
+
 test("DSR SEO 콘텐츠는 스트레스 DSR·40%·대출한도 의도를 정확히 구분한다", async () => {
   const pageSource = await readFile("app/calculators/dsr/page.tsx", "utf8");
 
@@ -322,14 +357,19 @@ test("DSR SEO 콘텐츠는 스트레스 DSR·40%·대출한도 의도를 정확�
 });
 
 test("공식 출처와 기준일, 면책 문구를 콘텐츠에 포함한다", async () => {
-  const [contentSource, constantsSource] = await Promise.all([
+  const [contentSource, constantsSource, debtServicePolicySource] = await Promise.all([
     readFile("components/calculators/dsrContentData.ts", "utf8"),
     readFile("lib/calculators/dsr/constants.ts", "utf8"),
+    readFile("lib/calculators/dsr/debtServicePolicy.ts", "utf8"),
   ]);
 
   assert.match(constantsSource, /2026-08-09/);
   assert.match(constantsSource, /금융위원회/);
   assert.match(contentSource, /실제 금융기관 심사 결과와 다를 수 있습니다/);
+  assert.match(contentSource, /전세보증금담보대출과 전세자금대출은 같은 대출인가요\?/);
+  assert.match(contentSource, /이미 포함되어 있다면 다시 더하지 마세요/);
+  assert.match(debtServicePolicySource, /www\.fsc\.go\.kr\/po020201\/85518/);
+  assert.match(debtServicePolicySource, /www\.fsc\.go\.kr\/no010101\/85432/);
 });
 
 test("DSR 콘텐츠와 결과 해석은 대출 승인 확정 표현을 사용하지 않는다", async () => {

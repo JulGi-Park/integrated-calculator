@@ -1,5 +1,6 @@
 import { calculateDsr } from "@/lib/calculators/dsr";
 import { DSR_POLICY } from "@/lib/calculators/dsr/constants";
+import { DSR_LEASE_LOAN_SCOPE_POLICY } from "@/lib/calculators/dsr/debtServicePolicy";
 import { DSR_STRESS_POLICY } from "@/lib/calculators/dsr/stressDsrPolicy";
 import type { DsrInput } from "@/lib/calculators/dsr/types";
 import { formatPercentPoint, formatRate, formatWon } from "./dsrClientUtils";
@@ -46,6 +47,8 @@ export const dsrExampleResult = exampleResponse.data;
 
 export const dsrPolicySummary = {
   verifiedAt: formatKoreanDate(DSR_POLICY.verifiedAt),
+  leaseLoanEffectiveFrom: formatKoreanDate(DSR_LEASE_LOAN_SCOPE_POLICY.effectiveFrom),
+  leaseLoanVerifiedAt: formatKoreanDate(DSR_LEASE_LOAN_SCOPE_POLICY.verifiedAt),
   defaultLimitRate: formatRate(DSR_POLICY.defaultDsrLimitRate),
   defaultStressRate: formatPercentPoint(DSR_POLICY.defaultStressInterestRate),
   stressPolicyEffectiveFrom: formatKoreanDate(DSR_STRESS_POLICY.effectiveFrom),
@@ -81,7 +84,12 @@ export const dsrCriteria = [
   {
     title: "비주택·보증금담보",
     description:
-      "오피스텔 외 비주택담보는 8년, 전세보증금담보는 4년을 산정만기로 사용합니다. 전세자금대출과 혼동하지 마세요.",
+      "오피스텔 외 비주택담보는 8년, 임차인이 납부한 전세보증금을 담보로 한 전세보증금담보대출은 4년을 산정만기로 사용합니다. 이는 전세자금대출과 다른 대출입니다.",
+  },
+  {
+    title: "1주택자 전세대출 이자 DSR",
+    description:
+      `2025년 10월 29일부터 주택 보유 지역과 관계없이 1주택자가 수도권·규제지역에서 임차인으로 신규 이용하는 전세대출은 원금이 아닌 이자상환분을 DSR에 반영합니다. 정책 목적 대출과 기존 대출·임대차계약 보호 등 경과규정은 금융위원회 원문을 확인하세요.`,
   },
   {
     title: "공식 스트레스 DSR",
@@ -112,7 +120,7 @@ export const dsrCautions = [
   "2026년 하반기 정책 유효기간은 2026년 7월 1일부터 12월 31일까지이며, 이후 정책을 자동 추정하지 않습니다.",
   "사용자 금리상승 시나리오는 공식 스트레스 DSR과 구분되는 참고용 비교값입니다.",
   "기본 40%는 은행권 차주단위 DSR의 대표 기준입니다. 비은행권 기준과 규제 예외는 다를 수 있습니다.",
-  "전세자금대출, 예·적금담보대출, 보험계약대출 등 DSR 적용 제외 대출은 신규대출 선택 항목에서 지원하지 않습니다.",
+  "전세자금대출은 일반적으로 신규대출 선택 항목에서 자동 계산하지 않습니다. 다만 2025년 10월 29일부터 1주택자가 수도권·규제지역에서 임차인으로 이용하는 대상 전세대출의 이자상환분은 DSR에 반영될 수 있으며, 정책 목적 대출과 경과규정 등 예외를 확인해야 합니다.",
   "이 결과만으로 대출 실행이나 금융기관 심사 통과를 단정할 수 없습니다.",
 ] as const;
 
@@ -178,9 +186,19 @@ export const dsrFaqs: DsrFaq[] = [
       "네. 이 계산기는 이자뿐 아니라 대출 종류별 공식 산정만기로 나눈 연간 원금도 포함합니다. 주택담보 일시상환은 실제 만기를 최대 10년까지만, 신용대출 인정요건 미충족은 5년을 적용합니다.",
   },
   {
-    question: "전세자금대출도 계산할 수 있나요?",
+    question: "전세대출 이자는 언제 DSR에 반영되나요?",
     answer:
-      "전세자금대출은 DSR 적용 제외 범위가 있어 신규대출 선택 항목에서 지원하지 않습니다. 현재 제공하는 전세보증금담보대출은 임차인이 지급한 보증금을 담보로 받는 별도 대출이며 4년 산정만기를 적용합니다.",
+      `금융위원회 안내에 따르면 ${formatKoreanDate(DSR_LEASE_LOAN_SCOPE_POLICY.effectiveFrom)}부터 보유 주택 소재지와 관계없이 1주택자가 수도권·규제지역에서 임차인으로 이용하는 전세대출은 원금은 제외하고 이자상환분을 DSR에 반영합니다. 정책 목적의 전세대출(예: 버팀목·은행과 지자체 협약 대출)은 제외됩니다. 규제 시행 전 기존 대출을 같은 집에서 증액 없이 연장하거나, 해당 주택의 최초 임대차계약을 2025년 10월 28일까지 체결한 경우 등은 경과규정에 따라 종전 기준이 적용될 수 있습니다. 연장하면서 대출액을 늘리면 신규대출로 보아 적용될 수 있으므로 금융회사에 확인하세요.`,
+  },
+  {
+    question: "전세자금대출 이자를 기존 DSR 입력에 어떻게 반영하나요?",
+    answer:
+      "이 계산기는 전세대출 적용 여부나 이자를 자동 판정하지 않습니다. 대상에 해당하면 금융회사가 확인한 향후 1년 이자상환액을 ‘기존 대출 연간 DSR 원리금’ 합계에 포함해 입력하세요. 입력한 기존 합계에 해당 이자가 이미 포함되어 있다면 다시 더하지 마세요.",
+  },
+  {
+    question: "전세보증금담보대출과 전세자금대출은 같은 대출인가요?",
+    answer:
+      "아닙니다. 전세자금대출은 임차인의 전세자금 마련을 위한 대출이며, 전세보증금담보대출은 임차인이 이미 납부한 보증금을 담보로 받는 별도 대출입니다. 이 계산기는 전세보증금담보대출을 별도 유형으로 제공하고 4년 산정만기를 적용합니다. 1주택자 전세대출 이자 반영 규정과 혼동하지 마세요.",
   },
   {
     question: "계산 결과가 대출 가능을 의미하나요?",
@@ -200,6 +218,36 @@ export const dsrSources = [
     category: "stressPolicy" as const,
     verifiedAt: dsrPolicySummary.verifiedAt,
   })),
+  ...DSR_LEASE_LOAN_SCOPE_POLICY.sources.map((source) => ({
+    ...source,
+    category: "leaseLoanDsr" as const,
+    verifiedAt: dsrPolicySummary.leaseLoanVerifiedAt,
+  })),
+];
+
+const leaseLoanDsrExample = {
+  annualIncome: 50_000_000,
+  otherAnnualDsrPayment: 17_500_000,
+  leaseLoanPrincipal: 100_000_000,
+  annualInterestRate: 4,
+};
+const leaseLoanAnnualInterest = Math.round(
+  leaseLoanDsrExample.leaseLoanPrincipal * leaseLoanDsrExample.annualInterestRate / 100,
+);
+
+export const dsrLeaseLoanExampleItems = [
+  { label: "연소득", value: formatWon(leaseLoanDsrExample.annualIncome) },
+  { label: "기존 다른 연간 DSR액", value: formatWon(leaseLoanDsrExample.otherAnnualDsrPayment) },
+  { label: "대상 전세대출 원금·금리", value: "1억원 · 연 4%" },
+  { label: "연간 이자상환액", value: formatWon(leaseLoanAnnualInterest) },
+  {
+    label: "반영 전 DSR",
+    value: formatRate(leaseLoanDsrExample.otherAnnualDsrPayment / leaseLoanDsrExample.annualIncome * 100),
+  },
+  {
+    label: "반영 후 DSR",
+    value: formatRate((leaseLoanDsrExample.otherAnnualDsrPayment + leaseLoanAnnualInterest) / leaseLoanDsrExample.annualIncome * 100),
+  },
 ];
 
 export const dsrExampleItems = [

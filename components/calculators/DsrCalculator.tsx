@@ -98,7 +98,7 @@ const inputFields: Array<{
     label: "기존 대출 연간 DSR 원리금",
     unit: "원",
     inputMode: "numeric",
-    description: "기존 대출별 DSR 산정 연간 원리금 합계를 입력합니다. 없으면 0원입니다.",
+    description: "기존 대출별 DSR 산정 연간 원리금 합계를 입력합니다. 대상 전세대출 이자상환액을 포함하되, 이미 합계에 들어 있다면 중복해 더하지 마세요. 없으면 0원입니다.",
     isAmount: true,
   },
   {
@@ -413,7 +413,11 @@ export function DsrCalculator() {
                 ))}
               </select>
             </div>
-            <p className={styles.fieldDescription}>대출 종류에 따라 공식 DSR 원금 산정만기가 달라집니다.</p>
+            <p className={styles.fieldDescription}>
+              {input.loanType === "leaseDepositSecured"
+                ? "임차인이 이미 납부한 전세보증금을 담보로 받는 대출이며, 일반 전세자금대출과 다른 유형입니다. 공식 DSR 원금 산정만기는 4년입니다."
+                : "대출 종류에 따라 공식 DSR 원금 산정만기가 달라집니다."}
+            </p>
           </div>
 
           {(input.loanType === "mortgage" || input.loanType === "officetelMortgage") && (

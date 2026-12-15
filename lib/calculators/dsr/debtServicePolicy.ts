@@ -30,6 +30,27 @@ export const DSR_DEBT_SERVICE_POLICY = {
     "https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2200000108789",
 } as const;
 
+export const DSR_LEASE_LOAN_SCOPE_POLICY = {
+  effectiveFrom: "2025-10-29",
+  verifiedAt: "2026-12-15",
+  sources: [
+    {
+      organization: "금융위원회",
+      title: "10.15 주택시장 안정화 대책 관련 주요정책문답",
+      href: "https://www.fsc.go.kr/po020201/85518",
+      description:
+        "1주택자의 수도권·규제지역 전세대출 이자 DSR 반영, 정책대출 제외 및 경과규정",
+    },
+    {
+      organization: "금융위원회",
+      title: "주택시장 안정화 대책 발표",
+      href: "https://www.fsc.go.kr/no010101/85432",
+      description:
+        "수도권·규제지역에서 임차인으로 전세대출을 이용하는 1주택자의 이자상환분 반영",
+    },
+  ],
+} as const;
+
 const actualInterest = "향후 1년간 실제 부담 이자";
 const currentSource = DSR_DEBT_SERVICE_POLICY.source;
 
@@ -216,7 +237,7 @@ export const DSR_DEBT_SERVICE_MATRIX: readonly DsrDebtPolicyRow[] = [
     maximumMaturity: null,
     exclusion: true,
     condition:
-      "전세자금·예적금담보·보험계약·서민금융·300만원 이하 소액·주택연금 등",
+      "일반적 DSR 제외 대출. 전세자금대출은 1주택자의 수도권·규제지역 임차 이용에 관한 별도 이자 반영 규정과 예외·경과규정 확인",
     effectiveFrom: "2026-06-30",
     effectiveTo: null,
     source: currentSource,
