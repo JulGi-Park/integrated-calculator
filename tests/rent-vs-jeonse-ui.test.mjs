@@ -118,6 +118,26 @@ test("정상 입력으로 결과 요약, 상세 계산 내역, 결과 해석을 
   assert.match(screen.getByText("결과 해석").textContent, /결과 해석/);
 });
 
+test("사용자 기준금리·가산 이율·상한을 유지해 계산하고 초기화하면 최신 기본값을 복원한다", async () => {
+  const user = userEvent.setup();
+  renderCalculator();
+
+  await replaceValue(user, "한국은행 기준금리", "4");
+  await replaceValue(user, "시행령상 가산 이율", "2.5");
+  await replaceValue(user, "법정 상한율", "5");
+  await user.click(screen.getByRole("button", { name: "계산하기" }));
+
+  assert.equal(screen.getByLabelText("한국은행 기준금리").value, "4");
+  assert.equal(screen.getByLabelText("시행령상 가산 이율").value, "2.5");
+  assert.equal(screen.getByLabelText("법정 상한율").value, "5");
+  assert.ok(screen.getAllByText("5.00%").length >= 1);
+
+  await user.click(screen.getByRole("button", { name: "초기화" }));
+  assert.equal(screen.getByLabelText("한국은행 기준금리").value, "3.25");
+  assert.equal(screen.getByLabelText("시행령상 가산 이율").value, "2");
+  assert.equal(screen.getByLabelText("법정 상한율").value, "10");
+});
+
 test("입력값 검증 실패 시 결과를 숨기고 필드별 오류를 표시한다", async () => {
   const user = userEvent.setup();
   renderCalculator();
@@ -174,7 +194,7 @@ test("본문 콘텐츠는 FAQ, 출처, 면책 문구를 화면에 표시한다",
   assert.ok(screen.getAllByText(/전세 vs 월세 비교 계산기는 무엇을 비교하나요/).length >= 1);
   assert.ok(screen.getAllByText(/전세대출금리는 어떤 값을 입력하나요/).length >= 1);
   assert.ok(screen.getByText("주택임대차보호법 제7조의2"));
-  assert.ok(screen.getByText("통화정책방향(2026.7.16)"));
+  assert.ok(screen.getByText("통화정책방향(2026.11.26)"));
 
   const disclaimer = screen.getByLabelText("계산 결과 안내");
   assert.match(
@@ -207,10 +227,10 @@ test("계산 후 복사 문자열은 화면 결과와 기준일을 포함하고 
   assert.match(copiedText, /전세 총비용: /);
   assert.match(copiedText, /월세 총비용: /);
   assert.match(copiedText, /비교 결과: /);
-  assert.match(copiedText, /한국은행 기준금리: 2.75% \(결정일: 2026-07-16\)/);
+  assert.match(copiedText, /한국은행 기준금리: 3.25% \(결정일: 2026-11-26\)/);
   assert.match(copiedText, /시행령상 가산 이율: 2.00% · 법정 상한율: 10.00%/);
-  assert.match(copiedText, /법정 참고 전환율: 4.75%/);
-  assert.match(copiedText, /사이트 기준 확인일: 2026-07-27/);
+  assert.match(copiedText, /법정 참고 전환율: 5.25%/);
+  assert.match(copiedText, /사이트 기준 확인일: 2026-12-15/);
   assert.doesNotMatch(copiedText, /NaN|Infinity|undefined|localhost|127\.0\.0\.1/);
   await user.click(screen.getByRole("button", { name: "다시 계산" }));
   assert.ok(screen.getByText("계산 전입니다"));

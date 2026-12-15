@@ -115,14 +115,14 @@ const groups: Array<{
         label: "한국은행 기준금리",
         unit: "%",
         inputMode: "decimal",
-        description: "2026-07-16 결정 기준 기본값은 2.75%입니다.",
+        description: "2026-11-26 결정 기준 기본값은 3.25%입니다.",
       },
       {
         name: "legalAdditionalRate",
         label: "시행령상 가산 이율",
         unit: "%",
         inputMode: "decimal",
-        description: "2026-07-27 확인 기준 기본값은 2.00%입니다.",
+        description: "2026-12-15 확인 기준 기본값은 2.00%입니다.",
       },
       {
         name: "maxLegalRate",
