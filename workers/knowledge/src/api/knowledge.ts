@@ -22,7 +22,15 @@ const questionBody = (value: unknown): string => {
 const serviceRows = async (db: D1Database, id: string) => (await db.prepare("SELECT s.id,s.slug,s.name,s.path FROM knowledge_question_services r JOIN services s ON s.id=r.service_id WHERE r.question_id=?1 AND s.status='active' ORDER BY s.name,s.id").bind(id).all()).results;
 const answerRow = async (db: D1Database, id: string) => await db.prepare("SELECT id,body,created_at,updated_at FROM knowledge_answers WHERE question_id=?1").bind(id).first();
 const questionPayload = async (db: D1Database, row: Record<string, unknown>) => ({ id: row.id, isAnonymous: Boolean(row.is_anonymous), nickname: row.is_anonymous ? null : row.nickname, title: row.title, body: row.body, category: row.category ?? null, origin: row.origin, status: row.status, createdAt: row.created_at, updatedAt: row.updated_at, passwordConfigured: typeof row.password_hash === "string" && row.password_hash.length > 0, answer: await answerRow(db, String(row.id)), relatedServices: await serviceRows(db, String(row.id)) });
-const publicQuestionPayload = async (db: D1Database, row: Record<string, unknown>) => { const payload = await questionPayload(db, row); const publicPayload: Partial<typeof payload> = { ...payload }; delete publicPayload.origin; delete publicPayload.status; delete publicPayload.updatedAt; delete publicPayload.passwordConfigured; return publicPayload; };
+const publicQuestionPayload = async (db: D1Database, row: Record<string, unknown>) => {
+  const payload = await questionPayload(db, row);
+  return {
+    id: payload.id, isAnonymous: payload.isAnonymous, nickname: payload.nickname,
+    title: payload.title, body: payload.body, category: payload.category,
+    createdAt: payload.createdAt, answer: payload.answer, relatedServices: payload.relatedServices,
+    isEditorial: row.origin === "admin_seed",
+  };
+};
 const parseQuestion = (raw: Record<string, unknown>, adminSeed = false) => {
   const allowed: readonly string[] = adminSeed ? VISITOR_QUESTION_CREATE_FIELDS.filter(key => key !== "website") : VISITOR_QUESTION_CREATE_FIELDS;
   if (Object.keys(raw).some(key => !allowed.includes(key))) throw new ApiError(400, "INVALID_INPUT", "허용되지 않은 필드가 있습니다.");

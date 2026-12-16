@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import { knowledgeDetailPath } from "../../lib/knowledge/seo";
+import { knowledgeAuthorLabel, type KnowledgeAuthorDisplay } from "../../lib/knowledge/author-display";
 import styles from "./KnowledgeLatestQuestions.module.css";
 import { KNOWLEDGE_PUBLIC_API } from "../../lib/knowledge/public-api";
-type Item = {
+type Item = KnowledgeAuthorDisplay & {
   id: string;
   title: string;
   category: string | null;
@@ -99,6 +100,7 @@ export function KnowledgeLatestQuestions({ enabled }: { enabled: boolean }) {
                   <strong className={styles.title}>{item.title}</strong>
                   <span className={styles.meta}>
                     <span>{item.category || "일반"}</span>
+                    <span>{knowledgeAuthorLabel(item)}</span>
                     <span>{item.answer ? "답변 완료" : "답변 대기"}</span>
                   </span>
                 </span>

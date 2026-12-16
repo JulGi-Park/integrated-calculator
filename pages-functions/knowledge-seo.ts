@@ -7,6 +7,7 @@ import {
   normalizeKnowledgeQuestionId,
 } from "../lib/knowledge/seo";
 import { splitKnowledgeAnswerLinks } from "../lib/knowledge/answer-links";
+import { knowledgeAuthorLabel, type KnowledgeAuthorDisplay } from "../lib/knowledge/author-display";
 import { knowledgeGates, type KnowledgeGateEnv } from "../lib/knowledge/gates";
 import { knowledgeServiceFetch, knowledgeReadRequest, type KnowledgeTransportEnv } from "./knowledge-transport";
 import { CALCULATOR_REGISTRY } from "../lib/calculatorRegistry";
@@ -19,7 +20,7 @@ export type KnowledgePageFunctionContext = {
 
 type Runtime = KnowledgeTransportEnv & { environment: "preview" | "production";
   publicEnabled: boolean; indexEnabled: boolean; curatedEnabled: boolean };
-export type PublicListQuestion = { id: string; title: string; category: string | null };
+export type PublicListQuestion = KnowledgeAuthorDisplay & { id: string; title: string; category: string | null };
 type PublicQuestionPage = { items: PublicListQuestion[]; page: number; total: number; totalPages: number };
 export type PublicQuestion = {
   id: string;
@@ -29,6 +30,7 @@ export type PublicQuestion = {
   createdAt?: string;
   isAnonymous: boolean;
   nickname: string | null;
+  isEditorial?: boolean;
   status: "published";
   answer: { body: string } | null;
   relatedServices: Array<{ slug: string; name: string }>;
@@ -98,7 +100,10 @@ export async function fetchPublicQuestionPage(runtime: Runtime, page: number, ca
       || (candidate.status !== undefined && candidate.status !== "published")) {
       throw new Error("KNOWLEDGE_LIST_API_ITEM_INVALID");
     }
-    return { id, title: candidate.title, category: candidate.category };
+    return { id, title: candidate.title, category: candidate.category,
+      isEditorial: candidate.isEditorial === true,
+      isAnonymous: candidate.isAnonymous !== false,
+      nickname: candidate.isAnonymous === false && typeof candidate.nickname === "string" ? candidate.nickname : null };
   });
   return { items, page, total, totalPages: Number(data.total_pages) };
 }
@@ -238,7 +243,7 @@ export function renderKnowledgeQuestion(question: PublicQuestion, environment: "
   const title = escape(seo.title);
   const description = escape(seo.description);
   const image = "https://gyesanbox.kr/og-default.png";
-  const author = question.isAnonymous ? "익명" : (question.nickname || "질문 작성자");
+  const author = knowledgeAuthorLabel(question);
   const questionDate = formattedQuestionDate(question.createdAt);
   const category = question.category?.trim() || "기타";
   const answer = question.answer

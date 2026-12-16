@@ -6,10 +6,17 @@ const verifiedRoots = [
   "kebhana.com", "help.sell.smartstore.naver.com",
 ];
 
+// Exact hosts only; never expand these to their subdomains.
+const verifiedExactHosts = new Set([
+  "minimumwage.go.kr", "www.minimumwage.go.kr",
+  "www.hometax.go.kr", "www.mohw.go.kr",
+]);
+
 export function splitKnowledgeAnswerLinks(text: string): Array<string | { label: string; href: string }> {
   const parts: Array<string | { label: string; href: string }> = [];
   let cursor = 0;
   for (const match of text.matchAll(/https:\/\/[^\s<>"'\\()]+/giu)) {
+    if (text[match.index + match[0].length] === "\\") continue;
     const label = match[0].replace(/[,.;!?。]+$/u, "");
     let url: URL;
     try {
@@ -18,7 +25,9 @@ export function splitKnowledgeAnswerLinks(text: string): Array<string | { label:
       continue;
     }
     if (url.protocol !== "https:" || url.username || url.password || url.port) continue;
-    if (!verifiedRoots.some((root) => url.hostname === root || url.hostname.endsWith(`.${root}`))) continue;
+    const authority = /^https:\/\/([^/?#]+)/iu.exec(label)?.[1]?.toLowerCase();
+    const exactHost = verifiedExactHosts.has(url.hostname) && authority === url.hostname;
+    if (!exactHost && !verifiedRoots.some((root) => url.hostname === root || url.hostname.endsWith(`.${root}`))) continue;
 
     parts.push(text.slice(cursor, match.index), { label, href: url.href });
     cursor = match.index + label.length;

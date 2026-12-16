@@ -20,7 +20,7 @@ const fingerprint = { title:sha(q.title),question_body:sha(q.body),answer_body:s
 const env = (publicOn, indexOn) => ({ KNOWLEDGE_ENV:"production", KNOWLEDGE_PUBLIC_ENABLED:String(publicOn),
   KNOWLEDGE_INDEX_ENABLED:String(indexOn), KNOWLEDGE_SERVICE:{fetch:request=>globalThis.fetch(request.url)} });
 const ctx = (path, values, host="gyesanbox.kr") => ({request:new Request(`https://${host}${path}`),env:values,params:{questionId:id}});
-const assets = () => Promise.resolve(new Response('<html><head><meta name="robots" content="noindex, nofollow"></head><body>계산박스 지식센터<div id="knowledge-server-list"></div></body></html>',
+const assets = () => Promise.resolve(new Response('<html><head><meta name="robots" content="noindex, nofollow"><link rel="canonical" href="https://gyesanbox.kr/knowledge/"></head><body>계산박스 지식센터<div id="knowledge-server-list"></div></body></html>',
   {headers:{"content-type":"text/html","etag":"old","content-length":"1","x-robots-tag":"noindex"}}));
 
 test("homepage Knowledge feed respects the production public gate, not the preview flag",()=>{

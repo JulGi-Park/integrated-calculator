@@ -4,7 +4,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { applyD1Migrations, env } from "cloudflare:test";
 import worker from "../../src/index";
 import { route } from "../../src/router";
-import { knowledgeAdmission } from "../../src/security/knowledge-spam";
+import { assertKnowledgeSpamInput, knowledgeAdmission } from "../../src/security/knowledge-spam";
+import { visitorQuestionBodyError } from "../../../../lib/knowledge/visitor-contract";
 
 const LABOR = "2759964a-549f-45b7-aa5b-ea719cfe0ffd";
 const limiter = vi.fn(async () => ({ success: true }));
@@ -49,14 +50,25 @@ describe("visitor knowledge spam protection", () => {
     ["HONEYPOT_REJECTED", { website: "https://spam.example" }],
     ["SPAM_REJECTED", { body: "가입 혜택을 드립니다. 클릭 https://a.example https://b.example https://c.example https://d.example" }],
     ["SPAM_REJECTED", { body: "무료상담 카톡 spam-agent로 연락하세요. ".repeat(8) }],
-    ["SPAM_REJECTED", { body: "<script>alert('xss')</script>" }],
-    ["SPAM_REJECTED", { body: "<a href='https://spam.example'>광고</a>" }],
+    ["INVALID_INPUT", { body: "<script>alert('xss')</script>" }],
+    ["INVALID_INPUT", { body: "<a href='https://spam.example'>광고</a>" }],
     ["SPAM_REJECTED", { body: "가".repeat(150) }],
   ])("rejects %s with no question, answer, relation or successful quota writes", async (code, changed) => {
     const before = await counts();
     const response = await worker.fetch(request({ ...input(), ...changed }), testEnv, ctx);
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ error: { code } });
+    expect(await counts()).toEqual(before);
+  });
+
+  it("rejects valid-format spam without writing any related rows", async () => {
+    const body = "가입 혜택을 드립니다. 클릭 https://a.example https://b.example https://c.example https://d.example";
+    expect(visitorQuestionBodyError(body)).toBeNull();
+    expect(() => assertKnowledgeSpamInput(input(body))).toThrowError(expect.objectContaining({ code: "SPAM_REJECTED" }));
+    const before = await counts();
+    const response = await worker.fetch(request(input(body)), testEnv, ctx);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ ok: false, error: { code: "SPAM_REJECTED" } });
     expect(await counts()).toEqual(before);
   });
 
