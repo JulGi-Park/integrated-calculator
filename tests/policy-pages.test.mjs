@@ -319,7 +319,7 @@ test("변경 이력은 신규 공개와 전세·월세 변경을 최신순으로
     .map(([, year, month, day]) => Date.UTC(Number(year), Number(month) - 1, Number(day)));
 
   assert.ok(dates.length > 0);
-  assert.equal(dates[0], Date.UTC(2026, 10, 27));
+    assert.equal(dates[0], Date.UTC(2026, 11, 15));
   assert.deepEqual(dates, [...dates].sort((a, b) => b - a));
   assert.equal((html.match(/2026년 11월 27일/g) ?? []).length, 1);
   assert.match(html, /<h1>계산박스 변경 이력<\/h1>/);
@@ -348,6 +348,24 @@ test("변경 이력은 신규 공개와 전세·월세 변경을 최신순으로
   assert.match(html, /0\.9%/);
   assert.doesNotMatch(html, /13\.139999999999999|0\.8999999999999999/);
   assert.doesNotMatch(html, /주요 계산기와 지식센터 기능, 계산 기준 변경 중/);
+});
+
+test("변경 이력은 최근 계산기 운영 반영일과 상세 링크를 표시한다", () => {
+  const html = renderToStaticMarkup(React.createElement(updatesModule.default));
+  const sections = [...html.matchAll(/<section><h2>([^<]+)<\/h2>[\s\S]*?<\/section>/g)]
+    .map(([section, target]) => ({ section, target }));
+  for (const [target, date, href, detail] of [
+    ["DSR 계산기 전세대출 적용 범위 안내", "2026년 12월 15일", "/calculators/dsr/", "정책대출·경과규정"],
+    ["전세 vs 월세 비교 계산기 기준금리·전환율 갱신", "2026년 12월 15일", "/calculators/rent-vs-jeonse/", "연 4.75%에서 5.25%"],
+    ["연봉 실수령액 계산기 건강보험료 보정", "2026년 12월 11일", "/calculators/salary/", "장기요양보험료"],
+    ["퇴직금 계산기 근무시간 확인", "2026년 12월 11일", "/calculators/severance/", "변동·미확인"],
+  ]) {
+    const matching = sections.filter((entry) => entry.target === target);
+    assert.equal(matching.length, 1, target);
+    assert.ok(matching[0].section.includes(date), target);
+    assert.ok(matching[0].section.includes(`href="${href}"`), target);
+    assert.ok(matching[0].section.includes(detail), target);
+  }
 });
 
 test("신규 페이지는 H1 하나와 파싱 가능한 WebPage·BreadcrumbList JSON-LD를 렌더링한다", () => {
