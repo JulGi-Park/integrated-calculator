@@ -319,7 +319,7 @@ test("변경 이력은 신규 공개와 전세·월세 변경을 최신순으로
     .map(([, year, month, day]) => Date.UTC(Number(year), Number(month) - 1, Number(day)));
 
   assert.ok(dates.length > 0);
-    assert.equal(dates[0], Date.UTC(2026, 11, 15));
+    assert.equal(dates[0], Date.UTC(2026, 11, 18));
   assert.deepEqual(dates, [...dates].sort((a, b) => b - a));
   assert.equal((html.match(/2026년 11월 27일/g) ?? []).length, 1);
   assert.match(html, /<h1>계산박스 변경 이력<\/h1>/);
@@ -439,4 +439,12 @@ test("소개·문의·홈은 방법론과 변경 이력을 연결하고 공개 �
   for (const slug of ["roas", "savings", "average-price", "card-installment", "brokerage-fee", "car-cost", "overtime-pay", "youth-future-savings", "dsr", "work-child-incentive"]) {
     assert.match(sources[0], new RegExp(`/calculators/${slug}/`));
   }
+});
+
+test("지식센터 보완 이력을 한 번만 표시한다", () => {
+  const html = renderToStaticMarkup(React.createElement(updatesModule.default));
+  const entries = [...html.matchAll(/<section[^>]*><h2>근로장려금·청년미래적금·육아휴직 안내 보완<\/h2>[\s\S]*?<\/section>/g)];
+  assert.equal(entries.length, 1);
+  assert.match(entries[0][0], /2026년 12월 18일/);
+  assert.match(entries[0][0], /근로장려금 반기신청/);
 });
