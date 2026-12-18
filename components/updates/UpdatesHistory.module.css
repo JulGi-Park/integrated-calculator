@@ -1,0 +1,43 @@
+.list[data-enhanced="true"] > [data-pending="true"] {
+  display: none;
+}
+
+/* Without JavaScript all server-rendered sections remain visible. */
+@media (scripting: enabled) {
+  .list > [data-pending="true"] {
+    display: none;
+  }
+}
+
+.controls[hidden] {
+  display: none;
+}
+
+.controls {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.sentinel {
+  width: 1px;
+  height: 1px;
+}
+
+.controls button {
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  color: var(--accent);
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.controls button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

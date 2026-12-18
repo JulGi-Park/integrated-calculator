@@ -266,7 +266,7 @@ test("방법론은 실제 계산기 경계 사례를 설명하고 변경 이력�
 test("변경 이력은 신규 10개 공개와 검증된 주요 변경을 올바르게 안내한다", async () => {
   const html = renderToStaticMarkup(React.createElement(updatesModule.default));
   const sections = [...html.matchAll(
-    /<section><h2>([^<]+)<\/h2>[\s\S]*?<a href="([^"]+)">상세 페이지 보기<\/a><\/p><\/section>/g,
+    /<section[^>]*><h2>([^<]+)<\/h2>[\s\S]*?<a href="([^"]+)">상세 페이지 보기<\/a><\/p><\/section>/g,
   )].map((match) => ({ target: match[1], href: match[2] }));
   const publicCalculators = [
     ["물타기·평단가 추가매수 시나리오 비교", "/calculators/average-price/"],
@@ -352,7 +352,7 @@ test("변경 이력은 신규 공개와 전세·월세 변경을 최신순으로
 
 test("변경 이력은 최근 계산기 운영 반영일과 상세 링크를 표시한다", () => {
   const html = renderToStaticMarkup(React.createElement(updatesModule.default));
-  const sections = [...html.matchAll(/<section><h2>([^<]+)<\/h2>[\s\S]*?<\/section>/g)]
+  const sections = [...html.matchAll(/<section[^>]*><h2>([^<]+)<\/h2>[\s\S]*?<\/section>/g)]
     .map(([section, target]) => ({ section, target }));
   for (const [target, date, href, detail] of [
     ["DSR 계산기 전세대출 적용 범위 안내", "2026년 12월 15일", "/calculators/dsr/", "정책대출·경과규정"],

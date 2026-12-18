@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JsonLdScripts } from "@/components/common/JsonLdScripts";
 import { PolicyPageLayout } from "@/components/common/PolicyPageLayout";
 import { knowledgeBuildGates } from "@/lib/knowledge/gates.mjs";
+import { UpdatesHistory } from "@/components/updates/UpdatesHistory";
 
 const canonical = "https://gyesanbox.kr/updates/";
 const title = "계산박스 변경 이력 | 계산박스";
@@ -327,7 +328,8 @@ export default function UpdatesPage() {
         title="계산박스 변경 이력"
         description={description}
       >
-        {updates.map((update) => (
+        <UpdatesHistory>
+          {updates.map((update) => (
           <section key={`${update.date}-${update.target}`}>
             <h2>{update.target}</h2>
             <p><strong>확인·적용 날짜:</strong> {update.date}</p>
@@ -338,7 +340,8 @@ export default function UpdatesPage() {
               <p><a href={update.href}>상세 페이지 보기</a></p>
             )}
           </section>
-        ))}
+          ))}
+        </UpdatesHistory>
       </PolicyPageLayout>
     </>
   );
