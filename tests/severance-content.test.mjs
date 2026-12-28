@@ -199,7 +199,16 @@ test("기존 GSC에서 확인한 예외 질문의 답변 범위와 자동 반영
 });
 
 test("공식 출처는 요구된 공식 기관 원문만 사용한다", () => {
-  assert.equal(severanceSources.length, 3);
+  assert.equal(severanceSources.length, 4);
+  assert.deepEqual(
+    severanceSources.map((source) => source.href).sort(),
+    [
+      "https://www.moel.go.kr/retirementpayCal.do",
+      "https://www.moel.go.kr/faq/faqView.do?seqRepeat=89",
+      "https://1350.moel.go.kr/rtmview.do?id=1000317673",
+      "https://www.law.go.kr/법령/근로자퇴직급여보장법",
+    ].sort(),
+  );
   assert.match(contentSource, /severanceSources\.map/);
   assert.match(contentSource, /target="_blank" rel="noopener noreferrer"/);
 
@@ -207,10 +216,6 @@ test("공식 출처는 요구된 공식 기관 원문만 사용한다", () => {
     assert.ok(source.organization.length > 0);
     assert.ok(source.title.length > 0);
     assert.ok(source.criterion.length > 0);
-    assert.match(
-      source.href,
-      /^https:\/\/(www\.)?(moel\.go\.kr|law\.go\.kr)\//,
-    );
   }
 
   assert.equal(SEVERANCE_POLICY_2026.verifiedAt, "2026-06-23");

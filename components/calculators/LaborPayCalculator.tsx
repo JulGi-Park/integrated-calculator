@@ -9,7 +9,6 @@ import {
 import {
   calculateLaborPay,
   MAX_DAILY_SCHEDULED_HOURS,
-  MINIMUM_HOURLY_WAGE_2026,
   MAX_WEEKLY_SCHEDULED_HOURS,
   MAX_HOURLY_WAGE,
   type LaborPayInput,
@@ -29,9 +28,11 @@ import { CalculatorLayout } from "@/components/ui/CalculatorLayout";
 import { CalculatorPanel } from "@/components/ui/CalculatorPanel";
 import { FieldShell } from "@/components/ui/FieldShell";
 import styles from "./LaborPayCalculator.module.css";
+import { LABOR_PAY_POLICIES } from "@/lib/calculators/labor-pay/policy";
+import { useLaborPayYear } from "./LaborPayYearProvider";
 
 interface FieldDefinition {
-  name: Exclude<LaborPayInputField, "isFullAttendance">;
+  name: Exclude<LaborPayInputField, "isFullAttendance" | "policyYear">;
   label: string;
   unit: "원" | "시간" | "일" | "주";
   helper?: string;
@@ -66,6 +67,7 @@ const fields: FieldDefinition[] = [
 ];
 
 const labels: Record<LaborPayInputField, string> = {
+  policyYear: "적용 연도",
   hourlyWage: "시급",
   weeklyScheduledHours: "1주 소정근로시간",
   weeklyActualHours: "실제 근로시간",
@@ -104,13 +106,22 @@ function getErrorMessage(error: LaborPayValidationError) {
 }
 
 export function LaborPayCalculator() {
-  const [input, setInput] = useState<LaborPayRawInputs>(initialLaborPayInput);
+  const { year, selectYear } = useLaborPayYear();
+  const policy = LABOR_PAY_POLICIES[year];
+  const [rawInput, setInput] = useState<LaborPayRawInputs>(initialLaborPayInput);
+  const [isCustomWage, setIsCustomWage] = useState(false);
+  const input = {
+    ...rawInput,
+    policyYear: year,
+    hourlyWage: isCustomWage ? rawInput.hourlyWage : String(policy.minimumHourlyWage),
+  };
   const [errors, setErrors] = useState<LaborPayValidationError[]>([]);
   const [result, setResult] = useState<LaborPayResult | null>(null);
   const [calculatedInput, setCalculatedInput] = useState<LaborPayInput | null>(
     null,
   );
-  const [isResultStale, setIsResultStale] = useState(false);
+  const [hasInputChanged, setIsResultStale] = useState(false);
+  const isResultStale = hasInputChanged || (result !== null && result.policyYear !== year);
   const [actionMessage, setActionMessage] = useState("");
   const inputRefs = useRef<Partial<Record<LaborPayInputField, HTMLInputElement>>>(
     {},
@@ -134,6 +145,7 @@ export function LaborPayCalculator() {
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
     const field = event.currentTarget.name as keyof LaborPayRawInputs;
+    if (field === "hourlyWage") setIsCustomWage(true);
     const value =
       event.currentTarget.type === "checkbox"
         ? event.currentTarget.checked
@@ -176,6 +188,7 @@ export function LaborPayCalculator() {
 
   function handleReset() {
     setInput(initialLaborPayInput);
+    setIsCustomWage(false);
     setErrors([]);
     setResult(null);
     setCalculatedInput(null);
@@ -184,7 +197,7 @@ export function LaborPayCalculator() {
   }
 
   async function handleCopy() {
-    if (!result || !calculatedInput) {
+    if (!result || !calculatedInput || isResultStale) {
       return;
     }
 
@@ -201,7 +214,7 @@ export function LaborPayCalculator() {
   }
 
   async function handleShare() {
-    if (!result || !calculatedInput) {
+    if (!result || !calculatedInput || isResultStale) {
       return;
     }
 
@@ -230,6 +243,20 @@ export function LaborPayCalculator() {
           </div>
           <p>소수 시간 입력이 가능합니다.</p>
         </div>
+
+        <fieldset className={styles.yearField}>
+          <legend className={styles.fieldLegend}>적용 연도</legend>
+          <div className={styles.segmented}>
+            {([2026, 2027] as const).map((value) => (
+              <button key={value} type="button" aria-pressed={year === value}
+                className={`${styles.segmentButton} ${year === value ? styles.segmentButtonActive : ""}`}
+                onClick={() => { selectYear(value); markStale(); }}>
+                {value}년
+              </button>
+            ))}
+          </div>
+          <p className={styles.helper}>{year}년 최저임금 {formatLaborPayWon(policy.minimumHourlyWage)} · {year}년 1월 1일부터 적용</p>
+        </fieldset>
 
         <div className={styles.segmented} role="group" aria-label="계산 방식">
           <button type="button" className={`${styles.segmentButton} ${input.mode === "quick" ? styles.segmentButtonActive : ""}`} aria-pressed={input.mode === "quick"} onClick={() => { setInput((v) => ({ ...v, mode: "quick" })); markStale(); }}>간편 계산 (주 5일 가정)</button>
@@ -271,14 +298,15 @@ export function LaborPayCalculator() {
                     className={styles.smallButton}
                     type="button"
                     onClick={() => {
+                      setIsCustomWage(false);
                       setInput((current) => ({
                         ...current,
-                        hourlyWage: String(MINIMUM_HOURLY_WAGE_2026),
+                        hourlyWage: String(policy.minimumHourlyWage),
                       }));
                       markStale();
                     }}
                   >
-                    2026 최저임금 적용
+                    {year} 최저임금 적용
                   </button>
                 ) : null}
                 {helper ? <p className={styles.helper}>{helper}</p> : null}
@@ -416,6 +444,7 @@ export function LaborPayCalculator() {
               </div>
 
               <dl className={styles.resultList}>
+                <div><dt>계산 적용 연도</dt><dd>{result.policyYear}년</dd></div>
                 <div>
                   <dt>예상 주휴시간</dt>
                   <dd>{result.requiresManualReview ? "산정 불가" : formatLaborPayHours(result.weeklyHolidayHours)}</dd>
@@ -470,6 +499,7 @@ export function LaborPayCalculator() {
                   className={styles.textButton}
                   type="button"
                   onClick={handleCopy}
+                  disabled={isResultStale}
                 >
                   결과 복사
                 </button>
@@ -477,6 +507,7 @@ export function LaborPayCalculator() {
                   className={styles.textButton}
                   type="button"
                   onClick={handleShare}
+                  disabled={isResultStale}
                 >
                   공유
                 </button>

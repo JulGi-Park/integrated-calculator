@@ -33,7 +33,7 @@ const routes = [
   ],
   [
     "app/calculators/labor-pay/page.tsx",
-    "알바 주급·주휴수당 계산기 2026 | 시급·근무시간 기준",
+    "주휴수당 계산기 | 2026·2027 알바 주급·주 15시간 기준",
   ],
   [
     "app/calculators/loan/page.tsx",

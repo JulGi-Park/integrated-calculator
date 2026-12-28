@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { JsonLdScripts } from "@/components/common/JsonLdScripts";
 import { LaborPayCalculator } from "@/components/calculators/LaborPayCalculator";
 import { LaborPayContent } from "@/components/calculators/LaborPayContent";
+import { LaborPayYearProvider } from "@/components/calculators/LaborPayYearProvider";
 import { CompactCalculatorHero } from "@/components/common/CompactCalculatorHero";
 import designTokens from "@/components/calculators/LaborPayDesignTokens.module.css";
 import {
   laborPayBaseDate,
+  laborPayMinimumWageCheckedAt,
   laborPayBreadcrumbJsonLd,
   laborPayFaqJsonLd,
   laborPayWebApplicationJsonLd,
@@ -76,6 +78,7 @@ export default function LaborPayPage() {
         meta={
           <>
           <span>계산 기준일: {laborPayBaseDate}</span>
+          <span>최저임금 확인일: {laborPayMinimumWageCheckedAt} · 2026/2027년 선택 지원</span>
           <span>
             계산 결과는 입력값 기준 참고용이며 실제 임금 판단과 다를 수
             있습니다.
@@ -84,8 +87,10 @@ export default function LaborPayPage() {
         }
       />
 
-      <LaborPayCalculator />
-      <LaborPayContent />
+      <LaborPayYearProvider>
+        <LaborPayCalculator />
+        <LaborPayContent />
+      </LaborPayYearProvider>
     </section>
   );
 }

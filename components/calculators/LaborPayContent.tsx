@@ -1,15 +1,20 @@
+"use client";
+
 import {
-  laborPayExampleInput,
-  laborPayExampleResult,
-  laborPayBoundaryExamples,
+  getLaborPayExamples,
   laborPayExclusions,
   laborPayFaqs,
   laborPayFormulas,
   laborPayOfficialSources,
 } from "./laborPayContentData";
 import styles from "./SellerMarginContent.module.css";
+import { useLaborPayYear } from "./LaborPayYearProvider";
+import { LABOR_PAY_POLICIES } from "@/lib/calculators/labor-pay/policy";
 
 export function LaborPayContent() {
+  const { year } = useLaborPayYear();
+  const wage = LABOR_PAY_POLICIES[year].minimumHourlyWage.toLocaleString("ko-KR");
+  const examples = getLaborPayExamples(year);
   return (
     <div className={styles.content}>
       <section className={styles.section} aria-labelledby="labor-weekly-pay-intro">
@@ -94,7 +99,7 @@ export function LaborPayContent() {
         <div className={styles.sectionHeading}>
           <h2 id="labor-formula">계산 기준과 계산식</h2>
           <p>
-            2026년 최저임금 시간급 10,320원을 기준 안내값으로 표시하며,
+            선택한 {year}년 최저임금 시간급 {wage}원을 기준 안내값으로 표시하며,
             실제 입력한 시급으로 계산합니다.
           </p>
         </div>
@@ -149,7 +154,7 @@ export function LaborPayContent() {
         <div className={styles.sectionHeading}>
           <h2 id="labor-example">계산 예시</h2>
           <p>
-            시급 10,320원에 하루 4시간씩 주 5일을 모두 근무한 사례입니다.
+            {year}년 최저임금 시급 {wage}원에 하루 4시간씩 주 5일을 모두 근무한 사례입니다.
             15시간 경계와 근무시간이 주마다 달라지는 경우도 확인할 수 있습니다.
           </p>
         </div>
@@ -157,7 +162,7 @@ export function LaborPayContent() {
           <article className={styles.exampleCard}>
             <h3>예시 입력</h3>
             <dl>
-              {laborPayExampleInput.map(({ label, value }) => (
+              {examples.input.map(({ label, value }) => (
                 <div key={label}>
                   <dt>{label}</dt>
                   <dd>{value}</dd>
@@ -168,7 +173,7 @@ export function LaborPayContent() {
           <article className={styles.exampleCard}>
             <h3>예시 결과</h3>
             <dl>
-              {laborPayExampleResult.map(({ label, value }) => (
+              {examples.result.map(({ label, value }) => (
                 <div key={label}>
                   <dt>{label}</dt>
                   <dd>{value}</dd>
@@ -178,7 +183,7 @@ export function LaborPayContent() {
           </article>
         </div>
         <ul className={styles.exclusionList}>
-          {laborPayBoundaryExamples.map(({ title, description }) => (
+          {examples.boundaries.map(({ title, description }) => (
             <li key={title}>
               <strong>{title}</strong>: {description}
             </li>

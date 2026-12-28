@@ -92,7 +92,7 @@ export const PUBLIC_CALCULATOR_SEO = {
   "labor-pay": {
     slug: "labor-pay",
     path: "/calculators/labor-pay/",
-    title: "주휴수당 계산기 | 2026 알바 주급·주 15시간 기준",
+    title: "주휴수당 계산기 | 2026·2027 알바 주급·주 15시간 기준",
     description:
       "시급과 계약상·실제 근무시간, 개근 여부를 입력해 예상 주휴수당과 주휴 포함 알바 주급을 계산하세요. 주 15시간 기준과 4주 평균 입력 예시를 확인할 수 있습니다.",
     image: "https://gyesanbox.kr/og/labor-pay-hero.png",

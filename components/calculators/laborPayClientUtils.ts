@@ -2,8 +2,10 @@ import type {
   LaborPayInput,
   LaborPayResult,
 } from "@/lib/calculators/labor-pay/laborPay";
+import type { LaborPayPolicyYear } from "@/lib/calculators/labor-pay/policy";
 
 export interface LaborPayRawInputs {
+  policyYear?: LaborPayPolicyYear;
   hourlyWage: string;
   weeklyScheduledHours: string;
   weeklyActualHours: string;
@@ -42,6 +44,7 @@ function parseNumber(value: string): number | undefined {
 
 export function parseLaborPayInput(input: LaborPayRawInputs): Partial<LaborPayInput> {
   return {
+    policyYear: input.policyYear ?? 2026,
     hourlyWage: parseNumber(input.hourlyWage),
     weeklyScheduledHours: parseNumber(input.weeklyScheduledHours),
     weeklyActualHours: parseNumber(input.weeklyActualHours),
@@ -75,6 +78,7 @@ export function buildLaborPayResultText(
 ): string {
   const lines = [
     "주휴수당 계산 결과",
+    `적용 연도: ${result.policyYear ?? input.policyYear ?? 2026}년`,
     `시급: ${formatLaborPayWon(input.hourlyWage)}`,
     `1주 소정근로시간: ${formatLaborPayHours(input.weeklyScheduledHours)}`,
     `1주 소정근로일 수: ${input.weeklyWorkDays}일`,

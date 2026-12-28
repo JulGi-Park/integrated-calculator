@@ -1,4 +1,6 @@
-export const MINIMUM_HOURLY_WAGE_2026 = 10_320;
+import { LABOR_PAY_POLICIES, type LaborPayPolicyYear } from "./policy";
+
+export const MINIMUM_HOURLY_WAGE_2026 = LABOR_PAY_POLICIES[2026].minimumHourlyWage;
 export const MAX_HOURLY_WAGE = 10_000_000;
 export const MONTHLY_STANDARD_HOURS = 209;
 export const MAX_WEEKLY_SCHEDULED_HOURS = 40;
@@ -6,6 +8,7 @@ export const MAX_DAILY_SCHEDULED_HOURS = 8;
 export const WEEKLY_ELIGIBILITY_HOURS = 15;
 
 export type LaborPayInputField =
+  | "policyYear"
   | "hourlyWage"
   | "weeklyScheduledHours"
   | "weeklyActualHours"
@@ -30,6 +33,8 @@ export type LaborPayValidationCode =
   | "MUST_BE_BOOLEAN";
 
 export interface LaborPayInput {
+  /** 생략된 기존 입력은 2026 정책으로 계산합니다. */
+  policyYear?: LaborPayPolicyYear;
   hourlyWage: number;
   weeklyScheduledHours: number;
   weeklyActualHours: number;
@@ -51,6 +56,7 @@ export interface LaborPayValidationError {
 }
 
 export interface LaborPayResult {
+  policyYear: LaborPayPolicyYear;
   isEligible: boolean;
   eligibilityBasisHours: number;
   weeklyHolidayHours: number;
@@ -87,6 +93,10 @@ export function validateLaborPayInput(
   input: Partial<LaborPayInput> | Record<string, unknown>,
 ): LaborPayValidationError[] {
   const errors: LaborPayValidationError[] = [];
+
+  if (input.policyYear !== undefined && input.policyYear !== 2026 && input.policyYear !== 2027) {
+    errors.push({ field: "policyYear", code: "INVALID_NUMBER" });
+  }
 
   function requireNumber(
     field: "hourlyWage" | "weeklyScheduledHours" | "weeklyActualHours",
@@ -214,7 +224,9 @@ export function calculateLaborPay(input: LaborPayInput): LaborPayResponse {
       : input.weeklyScheduledHours;
   const reasons: string[] = [];
   const warnings: string[] = [];
-  const isBelowMinimumWage = input.hourlyWage < MINIMUM_HOURLY_WAGE_2026;
+  const policyYear = input.policyYear ?? 2026;
+  const minimumHourlyWage = LABOR_PAY_POLICIES[policyYear].minimumHourlyWage;
+  const isBelowMinimumWage = input.hourlyWage < minimumHourlyWage;
 
   if (eligibilityBasisHours < WEEKLY_ELIGIBILITY_HOURS) {
     reasons.push("4주 평균 또는 1주 소정근로시간이 15시간 미만입니다.");
@@ -226,7 +238,7 @@ export function calculateLaborPay(input: LaborPayInput): LaborPayResponse {
 
   if (isBelowMinimumWage) {
     warnings.push(
-      "입력한 시급이 2026년 최저임금 10,320원보다 낮습니다. 실제 적용 여부는 근로계약과 법정 기준을 확인해 주세요.",
+      `입력한 시급이 ${policyYear}년 최저임금 ${minimumHourlyWage.toLocaleString("ko-KR")}원보다 낮습니다. 실제 적용 여부는 근로계약과 법정 기준을 확인해 주세요.`,
     );
   }
 
@@ -261,6 +273,7 @@ export function calculateLaborPay(input: LaborPayInput): LaborPayResponse {
   return {
     success: true,
     data: {
+      policyYear,
       isEligible,
       eligibilityBasisHours: roundToHours(eligibilityBasisHours),
       weeklyHolidayHours,

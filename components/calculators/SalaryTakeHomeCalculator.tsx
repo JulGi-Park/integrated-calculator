@@ -33,6 +33,7 @@ import { CalculatorLayout } from "@/components/ui/CalculatorLayout";
 import { CalculatorPanel } from "@/components/ui/CalculatorPanel";
 import { FieldShell } from "@/components/ui/FieldShell";
 import { RatioBar } from "@/components/ui/RatioBar";
+import { SalaryTimePanel } from "./SalaryTimePanel";
 import styles from "./SalaryTakeHomeCalculator.module.css";
 
 interface FieldDefinition {
@@ -133,6 +134,7 @@ export function SalaryTakeHomeCalculator() {
   const [calculatedNonTaxableAmount, setCalculatedNonTaxableAmount] =
     useState<number | null>(null);
   const [isResultStale, setIsResultStale] = useState(false);
+  const [salaryTimeRevision, setSalaryTimeRevision] = useState(0);
   const [isShareSupported, setIsShareSupported] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
   const hasRestoredInputs = useRef(false);
@@ -239,6 +241,7 @@ export function SalaryTakeHomeCalculator() {
 
     setErrors([]);
     setResult(response.data);
+    setSalaryTimeRevision(revision => revision + 1);
     setCalculatedInput(parsedInput as unknown as SalaryTakeHomeInput);
     setCalculatedNonTaxableAmount(
       response.data.monthlyGrossSalary - response.data.monthlyTaxableSalary,
@@ -638,6 +641,10 @@ export function SalaryTakeHomeCalculator() {
           </div>
         </CalculatorPanel>
       </CalculatorLayout>
+      {result && calculatedInput && result.estimatedMonthlyTakeHome > 0 && (
+        <SalaryTimePanel monthlyNet={result.estimatedMonthlyTakeHome} policyYear={result.policyYear}
+          sourceRevision={salaryTimeRevision} salaryStale={isResultStale} />
+      )}
     </>
   );
 }

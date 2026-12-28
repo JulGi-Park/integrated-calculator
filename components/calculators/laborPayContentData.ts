@@ -1,7 +1,16 @@
+import { LABOR_PAY_POLICIES, type LaborPayPolicyYear } from "@/lib/calculators/labor-pay/policy";
+
 export const laborPayBaseDate = "2026-08-15";
-export const laborPayMinimumWageText = "2026년 최저임금 시간급 10,320원";
+export const laborPayMinimumWageCheckedAt = "2026-12-28";
+export const laborPayMinimumWageText = "2026년 10,320원 · 2027년 10,700원 (각 연도 1월 1일부터)";
 
 export const laborPayOfficialSources = [
+  {
+    organization: "고용노동부",
+    title: "2027년도 적용 최저임금 시간급 10,700원",
+    url: "https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=19744",
+    supports: "2026-08-05 결정·고시 발표, 2027년 시간급 10,700원 및 209시간 월 환산액 2,236,300원",
+  },
   {
     organization: "국가법령정보센터",
     title: "근로기준법 제55조(휴일)",
@@ -100,6 +109,25 @@ export const laborPayExampleResult = [
   { label: "예상 주급 (주휴 포함)", value: "247,680원" },
 ] as const;
 
+export function getLaborPayExamples(year: LaborPayPolicyYear) {
+  const wage = LABOR_PAY_POLICIES[year].minimumHourlyWage;
+  const won = (value: number) => `${value.toLocaleString("ko-KR")}원`;
+  return {
+    input: laborPayExampleInput.map((row) => row.label === "시급" ? { ...row, value: won(wage) } : row),
+    result: [
+      { label: "기본 근로임금 (주휴 전)", value: won(wage * 20) },
+      { label: "예상 주휴시간", value: "4시간" },
+      { label: "예상 주휴수당", value: won(wage * 4) },
+      { label: "예상 주급 (주휴 포함)", value: won(wage * 24) },
+    ],
+    boundaries: [
+      { title: "주 15시간 경계", description: `${year}년 시급 ${won(wage)}·주 15시간·통상근로자 주 5일·개근 기준 예상 주휴수당은 ${won(wage * 3)}, 예상 주급은 ${won(wage * 18)}입니다.` },
+      { title: "주 15시간 미만", description: `${year}년 시급 ${won(wage)}·계약상 주 14시간·실제 16시간 근무 기준 주휴수당은 0원, 기본 근로임금은 ${won(wage * 16)}입니다.` },
+      laborPayBoundaryExamples[2],
+    ],
+  };
+}
+
 export const laborPayBoundaryExamples = [
   {
     title: "주 15시간 경계",
@@ -188,7 +216,7 @@ export const laborPayFaqs = [
   {
     question: "시급이 최저임금보다 낮으면 어떻게 표시되나요?",
     answer:
-      "2026년 최저임금 10,320원보다 낮은 시급을 입력하면 확인 필요 경고를 표시합니다. 법 위반 확정 표현은 하지 않습니다.",
+      "선택한 연도의 최저임금(2026년 10,320원, 2027년 10,700원)보다 낮은 시급이면 확인 필요 경고를 표시합니다. 2027년 기준은 2027년 1월 1일부터 적용됩니다. 수동 입력한 시급은 연도를 바꿔도 유지되며, 법 위반 확정 표현은 하지 않습니다.",
   },
   {
     question: "퇴사하는 주에도 주휴수당이 나오나요?",

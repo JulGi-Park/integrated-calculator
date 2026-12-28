@@ -23,6 +23,38 @@ export function SalaryTakeHomeContent() {
 
   return (
     <div className={styles.content}>
+      <section className={styles.section} aria-labelledby="salary-time-guide-title">
+        <div className={styles.sectionHeading}>
+          <h2 id="salary-time-guide-title">월급의 시간표 사용 안내</h2>
+          <p>
+            위에서 실수령액을 계산한 뒤 ‘예산과 시간 비교하기’를 펼치세요.
+            계산된 월 예상 실수령액·적용 연도에 실제 월 유급 근무시간,
+            고정비·월 목표저축, 서로 대체하는 월 선택지출 A/B를 더해
+            저축 가능액·목표 대비 여유나 부족액·지출 대응시간을 비교합니다.
+            209시간을 자동으로 가정하지 않으며 통근·무급 휴식은 제외하세요.
+          </p>
+        </div>
+        <aside className={styles.policyNotice} aria-label="월급의 시간표 가상 예시">
+          <strong>가상 예시</strong>
+          <p>
+            월 실수령액 240만원·유급 160시간이면 시간당 대응액은 1만 5,000원입니다.
+            고정비 160만원·월 목표저축 40만원일 때 선택지출 A 55만원은 목표보다
+            15만원 부족하고, B 40만원은 균형입니다. 두 지출안의 차이 15만원은
+            10시간에 대응합니다.
+          </p>
+          <p>
+            선택 항목인 누적 목표를 200만원으로 정하면 월 저축 가능액은 각각
+            25만원·40만원으로, A 8개월·B 5개월입니다. 월수입·지출이 같고
+            남는 돈을 매달 전액 저축한다는 가정이며 이자·수익률·물가 변동은 제외합니다.
+          </p>
+        </aside>
+        <p className={styles.note}>
+          고정비·목표저축에 포함한 항목은 선택지출에 중복 합산하지 마세요.
+          시간 환산은 실제 근로시간 감소나 추가 소득을 의미하지 않으며,
+          이 가상 예시는 정책 요율이나 확정 금액·기간을 뜻하지 않습니다.
+        </p>
+      </section>
+
       <section className={styles.section} aria-labelledby="use-case-title">
         <div className={styles.sectionHeading}>
           <h2 id="use-case-title">언제 쓰는 계산기인가요?</h2>
