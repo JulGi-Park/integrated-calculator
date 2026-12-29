@@ -1,7 +1,9 @@
 import type {
   DsrCalculationResult,
   DsrInput,
+  DsrScenarioResult,
 } from "@/lib/calculators/dsr";
+import { compareDsrLimit } from "@/lib/calculators/dsr/limitComparison";
 
 export interface DsrRawInputs {
   annualIncome: string;
@@ -155,11 +157,32 @@ export function parseDsrStoredInputs(value: string): DsrRawInputs | null {
   }
 }
 
+export const DSR_LIMIT_PRECISION_NOTICE = "DSR 표시는 소수 둘째 자리까지 반올림하며, 한도 판정은 반올림 전 계산값으로 합니다.";
+
+export function formatDsrLimitRate(value: number): string {
+  return `${value.toString()}%`;
+}
+
+export function formatDsrLimitComparison(input: DsrInput, scenario: DsrScenarioResult): string {
+  const comparison = compareDsrLimit(scenario.totalAnnualDebtPayment, input.annualIncome, input.dsrLimitRate);
+  if (comparison.direction === "equal") return "한도와 일치";
+  const label = scenario.status === "withinLimit" ? "한도 이내 · 여유" : "한도 초과";
+  const rate = comparison.lessThanHundredthPercentPoint
+    ? "0.01%p 미만"
+    : scenario.remainingDsrRateRoom === 0
+      ? "0.01%p 이상 (반올림 전 기준)"
+      : `약 ${formatPercentPoint(Math.abs(scenario.remainingDsrRateRoom))} (표시값 기준)`;
+  const annual = comparison.lessThanOneWon ? " · 연간 원리금 차이 1원 미만" : "";
+  return `${label} ${rate}${annual}`;
+}
+
 export function buildDsrResultText(result: DsrCalculationResult): string {
   return [
     "DSR 계산 결과",
     `일반 DSR: ${formatRate(result.base.dsrRate)}`,
+    `   ${formatDsrLimitComparison(result.input, result.base)}`,
     `공식 스트레스 DSR: ${formatRate(result.officialStressed.dsrRate)}`,
+    `   ${formatDsrLimitComparison(result.input, result.officialStressed)}`,
     `공식 최종 적용 스트레스 금리: ${formatPercentPoint(result.officialStressPolicy.finalStressRate)}`,
     `공식 정책 적용 여부: ${result.officialStressPolicy.applicable ? "적용" : "미적용"}`,
     `공식 정책 단계: ${result.officialStressPolicy.policyStage ? `${result.officialStressPolicy.policyStage}단계` : "지원 기간 밖"}`,
@@ -172,9 +195,11 @@ export function buildDsrResultText(result: DsrCalculationResult): string {
     `신규 대출 DSR 산정 연간 원리금: ${formatWon(result.base.newLoanPayment.annualPaymentForDsr)}`,
     `DSR 산정만기: ${result.base.newLoanPayment.assessmentMaturityMonths}개월`,
     `전체 연간 원리금: ${formatWon(result.base.totalAnnualDebtPayment)}`,
-    `DSR 기준: ${formatRate(result.input.dsrLimitRate)}`,
+    `DSR 기준: ${formatDsrLimitRate(result.input.dsrLimitRate)}`,
     `사용자 금리상승 시나리오 DSR: ${formatRate(result.stressed.dsrRate)}`,
+    `   ${formatDsrLimitComparison(result.input, result.stressed)}`,
     `사용자 금리상승 시나리오 가산금리: ${formatPercentPoint(result.input.stressInterestRate)}`,
+    DSR_LIMIT_PRECISION_NOTICE,
     "공식 스트레스 금리는 실제 약정금리에 추가로 부과되는 이자가 아니며, 모든 결과는 참고용으로 실제 금융기관 심사와 다를 수 있습니다.",
   ].join("\n");
 }

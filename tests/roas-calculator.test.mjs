@@ -171,3 +171,29 @@ test("필수값 누락과 숫자가 아닌 값을 검증한다", () => {
     ),
   );
 });
+
+test("target decision uses exact canonical decimal values, not rounded display", () => {
+  for (const [adCost, adRevenue, targetRoas, display, status] of [
+    [100000,249999,250,250,"MISSED"],
+    [100000,250000,250,250,"ACHIEVED"],
+    [100000,250001,250,250,"ACHIEVED"],
+    [100000,250001,250.001,250,"ACHIEVED"],
+    [100000,250000,250.001,250,"MISSED"],
+    [100000,249999,249.999,250,"ACHIEVED"],
+    [100000,249994,250,249.99,"MISSED"],
+    [100000,250005,250,250.01,"ACHIEVED"],
+    [0.1,0.3,300,300,"ACHIEVED"],
+    [0.2,0.3,150,150,"ACHIEVED"],
+    [0.3,0.1,33.333333333333336,33.33,"MISSED"],
+    [100000,0,250,0,"MISSED"],
+    [100000,0,undefined,0,"NOT_SET"],
+    [1,9007199254740991,900719925474099100,900719925474099100,"ACHIEVED"],
+    [1e100,2.5e100,2.5e2,250,"ACHIEVED"],
+    [1e100,2.499999e100,2.5e2,250,"MISSED"],
+    [1e-100,2.50001e-100,250.001,250,"ACHIEVED"]
+  ]) {
+    const data = assertSuccess(calculateRoas({adCost,adRevenue,targetRoas,productCost:0,otherCost:0}));
+    assert.equal(data.roasRate, display);
+    assert.equal(data.targetStatus,status, JSON.stringify({adCost,adRevenue,targetRoas}));
+  }
+});

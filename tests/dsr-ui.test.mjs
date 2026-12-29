@@ -109,3 +109,61 @@ test("결과 복사와 초기화가 공식 산정 결과를 유지한다", async
   assert.ok(screen.getByText(/조건을 입력하면 일반 DSR/));
   assert.equal(screen.getByLabelText("신규 대출 종류").value, "mortgage");
 });
+
+test("DSR result cards and copied result use exact direction and stale copy is refused", async () => {
+  let copied="";
+  const user=userEvent.setup();
+  Object.defineProperty(navigator,"clipboard",{value:{writeText:async v=>{copied=v;}},configurable:true});
+  render(React.createElement(DsrCalculator)); await settleMount();
+  const set=async(id,value)=>{let el=document.getElementById(id);await user.clear(el);await user.type(el,value);};
+  await set("annualIncome","99999999.5");
+  await set("existingAnnualDebtPayment","39999999");
+  await set("newLoanPrincipal","1");
+  await set("annualInterestRate","0");
+  await set("termMonths","12");
+  await set("stressInterestRate","0");
+  await user.selectOptions(document.getElementById("interestRateType"),"fixed");
+  await user.click(screen.getByRole("button",{name:"DSR 계산"}));
+  const body=document.body.textContent;
+  assert.ok(body.includes("한도 초과"));
+  assert.ok(body.includes("0.01%p 미만"));
+  assert.ok(body.includes("1원 미만"));
+  await user.click(screen.getByRole("button",{name:"결과 복사"}));
+  assert.ok(copied.includes("한도 초과"));
+  assert.ok(copied.includes("1원 미만"));
+  const prior=copied;
+  await set("annualIncome","100000000");
+  await user.click(screen.getByRole("button",{name:"결과 복사"}));
+  assert.equal(copied,prior);
+});
+
+test("DSR UI and copy reject false zero-gap labels on both exact sides", async () => {
+  let copied="";
+  const user=userEvent.setup();
+  Object.defineProperty(navigator,"clipboard",{value:{writeText:async v=>{copied=v;}},configurable:true});
+  render(React.createElement(DsrCalculator)); await settleMount();
+  const set=async(id,value)=>{let el=document.getElementById(id);await user.clear(el);await user.type(el,value);};
+  await set("annualIncome","60000000");
+  await set("newLoanPrincipal","1");
+  await set("annualInterestRate","0");
+  await set("termMonths","12");
+  await set("stressInterestRate","0");
+  await user.selectOptions(document.getElementById("interestRateType"),"fixed");
+  for (const [existing,limit,direction] of [
+    ["17996999","30.005","\ud55c\ub3c4 \uc774\ub0b4 \u00b7 \uc5ec\uc720"],
+    ["18002999","30.015","\ud55c\ub3c4 \uc774\ub0b4 \u00b7 \uc5ec\uc720"],
+    ["18092999","30.145","\ud55c\ub3c4 \ucd08\uacfc"],
+  ]) {
+    await set("existingAnnualDebtPayment",existing); await set("dsrLimitRate",limit);
+    await user.click(screen.getByRole("button",{name:"DSR \uacc4\uc0b0"}));
+    const expected=direction+" 0.01%p \uc774\uc0c1 (\ubc18\uc62c\ub9bc \uc804 \uae30\uc900)";
+    assert.equal(screen.getAllByText(expected).length,4);
+    const cards=[...document.querySelectorAll('[aria-labelledby="dsr-result-heading"] article')].slice(0,3);
+    assert.equal(cards.length,3);
+    assert.ok(cards.every(card=>card.textContent.includes(expected)));
+    assert.ok(!document.body.textContent.includes("\uc57d 0%p (\ud45c\uc2dc\uac12 \uae30\uc900)"));
+    await user.click(screen.getByRole("button",{name:"\uacb0\uacfc \ubcf5\uc0ac"}));
+    assert.equal(copied.split(expected).length-1,3);
+    assert.ok(!copied.includes("\uc57d 0%p (\ud45c\uc2dc\uac12 \uae30\uc900)"));
+  }
+});

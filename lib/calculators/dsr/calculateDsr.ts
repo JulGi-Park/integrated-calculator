@@ -1,4 +1,5 @@
 import { DSR_POLICY } from "./constants";
+import { compareDsrLimit } from "./limitComparison";
 import { DSR_DEBT_SERVICE_POLICY } from "./debtServicePolicy";
 import {
   DSR_STRESS_POLICY,
@@ -307,7 +308,13 @@ function buildScenario(input: DsrInput, annualInterestRate: number): DsrScenario
     input.annualIncome * (input.dsrLimitRate / 100) - totalAnnualDebtPayment,
   );
   const remainingDsrRateRoom = roundRate(input.dsrLimitRate - dsrRate);
-  const status = dsrRate <= input.dsrLimitRate ? "withinLimit" : "exceedsLimit";
+  // Retain the existing non-finite result/error path. The comparison only
+  // decides the outcome of finite annual-debt calculations.
+  const status =
+    Number.isFinite(totalAnnualDebtPayment) &&
+    compareDsrLimit(totalAnnualDebtPayment, input.annualIncome, input.dsrLimitRate).direction !== "above"
+      ? "withinLimit"
+      : "exceedsLimit";
 
   return {
     newLoanPayment,

@@ -309,3 +309,67 @@ test("수수료율 음수는 거부하고 0%는 허용한다", () => {
     0,
   );
 });
+
+// R21 P2a: each valid monthly opening balance uses exact decimal half-up.
+test("fee half-up at the first and all subsequent monthly balances", () => {
+  for (const [purchaseAmount, firstFee, totalFee] of [
+    [100399, 878, 5709], [100400, 879, 5710], [100401, 879, 5710],
+  ]) {
+    const result = assertSuccess(calculateCardInstallmentFromUnknown({
+      purchaseAmount, installmentMonths: 12, annualFeeRatePercent: 10.5,
+    }));
+    assert.deepEqual(result.schedule.map(row => row.fee),
+      [firstFee, 805, 732, 659, 586, 512, 439, 366, 293, 220, 146, 73]);
+    assert.equal(result.totalFee, totalFee);
+    assert.equal(result.monthlyFeeRate, 10.5 / 100 / 12);
+    assert.deepEqual(result.schedule.map(row => row.principalPayment),
+      [...Array(11).fill(8366), purchaseAmount - 11 * 8366]);
+    assertScheduleInvariants(result, purchaseAmount, 12);
+  }
+});
+test("another exact half-tie uses monthly, not aggregate, rounding", () => {
+  const result = assertSuccess(calculateCardInstallmentFromUnknown({
+    purchaseAmount: 100000, installmentMonths: 12, annualFeeRatePercent: 10.29,
+  }));
+  assert.deepEqual(result.schedule.map(row => row.fee),
+    [858, 786, 715, 643, 572, 500, 429, 357, 286, 214, 143, 71]);
+  assert.equal(result.totalFee, 5574);
+  assertScheduleInvariants(result, 100000, 12);
+});
+test("positive decimal rate grid matches independent integer-fee oracle and row invariants", () => {
+  // Integer hundredths: all numerator products fit exact Number integers on this grid.
+  for (const amount of [1, 10, 1199, 1200, 100000, 100400, 999999, 1000000000]) {
+    for (const months of [1, 3, 12, 60]) {
+      for (const cents of [0, 1, 3, 99, 100, 101, 1029, 1050, 1200, 2999, 3000]) {
+        const input = {purchaseAmount: amount, installmentMonths: months, annualFeeRatePercent: cents / 100};
+        const result = assertSuccess(calculateCardInstallmentFromUnknown(input));
+        assertScheduleInvariants(result, amount, months);
+        // quotient/remainder rounding from an integer numerator; no floating rate product.
+        for (const row of result.schedule) {
+          const numerator = row.openingBalance * cents;
+          const q = Math.floor(numerator / 120000);
+          const expected = q + ((numerator % 120000) >= 60000 ? 1 : 0);
+          assert.equal(row.fee, expected, JSON.stringify({input, row: row.installmentNumber}));
+        }
+        assert.equal(result.monthlyFeeRate, input.annualFeeRatePercent / 100 / 12);
+      }
+    }
+  }
+});
+test("finite high-precision and scientific-notation rates keep original valid input", () => {
+  for (const rate of [10.499999999999998, 10.5, 10.500000000000002]) {
+    const result = assertSuccess(calculateCardInstallmentFromUnknown({
+      purchaseAmount: 100400, installmentMonths: 12, annualFeeRatePercent: rate,
+    }));
+    assert.equal(result.annualFeeRatePercent, rate);
+    assert.equal(result.schedule[0].fee, rate < 10.5 ? 878 : 879);
+  }
+  for (const rate of [Number.MIN_VALUE, 1e-10, 1.2e-7, 0]) {
+    const result = assertSuccess(calculateCardInstallmentFromUnknown({
+      purchaseAmount: 1000000000, installmentMonths: 60, annualFeeRatePercent: rate,
+    }));
+    assert.equal(result.totalFee, 0);
+    assert.equal(result.annualFeeRatePercent, rate);
+    assertScheduleInvariants(result, 1000000000, 60);
+  }
+});

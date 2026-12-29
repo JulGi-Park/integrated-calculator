@@ -1,3 +1,5 @@
+import { fromNumber, roundScaled } from "../average-price/rational";
+
 export const SAVINGS_CRITERION_DATE = "2026-08-09";
 
 // 기준 확인일: 2026-08-09
@@ -293,17 +295,24 @@ function calculateTax(grossInterest: number, taxType: SavingsTaxType) {
   };
 }
 
+function calculateGrossInterestForMonths(input: SavingsInput, interestMonths: number): number {
+  // Round the existing simple-interest model once at the gross-won boundary.
+  // Tax calculations still use that rounded gross and their existing steps.
+  const annualRate = fromNumber(input.annualInterestRate);
+  return Number(roundScaled({
+    numerator: BigInt(input.amount) * annualRate.numerator * BigInt(interestMonths),
+    denominator: annualRate.denominator * BigInt(1200),
+  }, 0));
+}
+
 function calculateDepositGrossInterest(input: SavingsInput): number {
-  return roundToWon(
-    input.amount * (input.annualInterestRate / 100) * (input.termMonths / 12),
-  );
+  return calculateGrossInterestForMonths(input, input.termMonths);
 }
 
 function calculateInstallmentGrossInterest(input: SavingsInput): number {
-  return roundToWon(
-    input.amount *
-      (input.annualInterestRate / 100 / 12) *
-      ((input.termMonths * (input.termMonths + 1)) / 2),
+  return calculateGrossInterestForMonths(
+    input,
+    (input.termMonths * (input.termMonths + 1)) / 2,
   );
 }
 

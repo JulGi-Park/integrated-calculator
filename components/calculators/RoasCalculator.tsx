@@ -17,6 +17,8 @@ import {
 import {
   buildRoasResultText,
   formatRoasInputValue,
+  formatRoasExactTarget,
+  ROAS_TARGET_PRECISION_NOTICE,
   formatRoasRate,
   formatRoasWon,
   initialRoasInput,
@@ -431,6 +433,13 @@ export function RoasCalculator() {
                 <p>ROAS</p>
                 <strong>{formatRoasRate(result.roasRate)}</strong>
                 <span>목표 비교: {getTargetLabel(result.targetStatus)}</span>
+                {typeof calculatedInput?.targetRoas === "number" && (
+                  <p className={styles.precisionNotice}>
+                    목표 ROAS: {formatRoasExactTarget(calculatedInput.targetRoas)}
+                    <br />
+                    {ROAS_TARGET_PRECISION_NOTICE}
+                  </p>
+                )}
               </div>
 
               <dl className={styles.resultList}>

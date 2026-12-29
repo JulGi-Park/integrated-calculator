@@ -249,3 +249,27 @@ test("다시 계산은 입력, 오류, 결과를 초기화한다", async () => {
   assert.equal(screen.queryByRole("alert"), null);
   assert.equal(document.activeElement, screen.getByLabelText("광고비"));
 });
+
+test("precise goal and rounding notice are shared and copied with exact target status; stale is blocked", async () => {
+  let copiedText = ""; let shared;
+  const user = userEvent.setup();
+  Object.defineProperty(navigator, "clipboard", {value:{writeText: async text => {copiedText=text;}},configurable:true});
+  Object.defineProperty(navigator, "share", {value:async data => {shared=data;},configurable:true});
+  renderCalculator();
+  await replaceValue(user, "광고비", "100000");
+  await replaceValue(user, "광고 매출", "250001");
+  await replaceValue(user, "목표 ROAS (선택)", "250.001");
+  await user.click(screen.getByRole("button", {name:"계산하기"}));
+  const result = screen.getByRole("region", { name: "ROAS와 손익" });
+  assert.ok(within(result).getAllByText("목표 달성").length>=1);
+  assert.match(result.textContent,/250\.001%/);
+  const notice="ROAS 표시는 소수 둘째 자리까지 반올림하며, 목표 달성 여부는 반올림 전의 계산값으로 판단합니다.";
+  assert.ok(result.textContent.includes(notice));
+  await user.click(screen.getByRole("button", {name:"결과 복사"}));
+  assert.match(copiedText,/250\.001%/); assert.ok(copiedText.includes(notice));
+  await user.click(screen.getByRole("button", {name:"공유"}));
+  assert.equal(shared.text,copiedText);
+  await replaceValue(user,"목표 ROAS (선택)","251");
+  assert.equal(screen.queryByRole("button",{name:"결과 복사"}),null);
+  assert.equal(screen.queryByRole("button",{name:"공유"}),null);
+});

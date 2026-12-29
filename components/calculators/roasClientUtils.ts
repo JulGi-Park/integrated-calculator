@@ -96,6 +96,12 @@ export function formatRoasRate(value: number | null) {
   return value === null ? "계산 불가" : `${rateFormatter.format(value)}%`;
 }
 
+export const ROAS_TARGET_PRECISION_NOTICE = "ROAS 표시는 소수 둘째 자리까지 반올림하며, 목표 달성 여부는 반올림 전의 계산값으로 판단합니다.";
+
+export function formatRoasExactTarget(value: number) {
+  return `${value.toString()}%`;
+}
+
 export function serializeRoasInputs(inputs: RoasRawInputs): string {
   const storedValue: RoasStoredInputsV1 = {
     version: ROAS_STORAGE_VERSION,
@@ -169,7 +175,7 @@ export function buildRoasResultText(input: RoasInput, result: RoasResult): strin
     `상품 원가: ${formatRoasWon(input.productCost)}`,
     `기타 비용: ${formatRoasWon(input.otherCost)}`,
     typeof input.targetRoas === "number"
-      ? `목표 ROAS: ${formatRoasRate(input.targetRoas)}`
+      ? `목표 ROAS: ${formatRoasExactTarget(input.targetRoas)}`
       : "목표 ROAS: 입력 안 함",
     "",
     "[계산 결과]",
@@ -185,5 +191,6 @@ export function buildRoasResultText(input: RoasInput, result: RoasResult): strin
           ? "목표 달성"
           : "목표 미달"
     }`,
+    ...(result.targetStatus === "NOT_SET" ? [] : [ROAS_TARGET_PRECISION_NOTICE]),
   ].join("\n");
 }

@@ -1,3 +1,4 @@
+import { fromNumber, roundScaled } from "../average-price/rational";
 import type {
   CardInstallmentCalculationResponse,
   CardInstallmentInput,
@@ -60,6 +61,10 @@ export function calculateCardInstallment(
   input: CardInstallmentInput,
 ): CardInstallmentResult {
   const monthlyFeeRate = input.annualFeeRatePercent / 100 / 12;
+  // Use the canonical decimal annual rate for each whole-won fee; only the
+  // displayed monthly rate remains the existing floating-point value.
+  const annualRate = fromNumber(input.annualFeeRatePercent);
+  const monthlyFeeDenominator = annualRate.denominator * BigInt(1200);
   const baseMonthlyPrincipal = Math.floor(
     input.purchaseAmount / input.installmentMonths,
   );
@@ -77,7 +82,10 @@ export function calculateCardInstallment(
     const principalPayment = isLast
       ? input.purchaseAmount - paidPrincipal
       : baseMonthlyPrincipal;
-    const fee = Math.round(openingBalance * monthlyFeeRate);
+    const fee = Number(roundScaled({
+      numerator: BigInt(openingBalance) * annualRate.numerator,
+      denominator: monthlyFeeDenominator,
+    }, 0));
     const monthlyPayment = principalPayment + fee;
     const closingBalance = openingBalance - principalPayment;
 

@@ -388,3 +388,63 @@ test("DSR 콘텐츠와 결과 해석은 대출 승인 확정 표현을 사용하
     /대출 가능 확정|승인 가능|승인 보장|무조건 가능|은행 심사와 동일/,
   );
 });
+
+test("DSR exact canonical decimal threshold is independent of displayed ratio for all scenarios", () => {
+  const same = {...baseInput, newLoanPrincipal:1, annualInterestRate:0, termMonths:12, interestRateType:"fixed", fixedRatePeriodMonths:12, rateResetPeriodMonths:12, stressInterestRate:0};
+  for (const [income,total,limit,expected] of [
+    [60000000,23999999,40,"withinLimit"],[60000000,24000000,40,"withinLimit"],[60000000,24000001,40,"exceedsLimit"],
+    [60000000,24002999,40.005,"withinLimit"],[60000000,24003000,40.005,"withinLimit"],[60000000,24003001,40.005,"exceedsLimit"],
+    [60000000,24003000,40.006,"withinLimit"],[100000000.5,40000000,40,"withinLimit"],[99999999.5,40000000,40,"exceedsLimit"],
+    [1e10,4000000001,40,"exceedsLimit"],[1e10,4000000000,40,"withinLimit"]
+  ]) {
+    const r=calculateDsr({...same, annualIncome:income, existingAnnualDebtPayment:total-1, dsrLimitRate:limit});
+    assert.equal(r.success,true);
+    for (const key of ["base","officialStressed","stressed"]) {
+      assert.equal(r.data[key].totalAnnualDebtPayment,total);
+      assert.equal(r.data[key].status,expected,JSON.stringify({key,income,total,limit}));
+    }
+  }
+  const zero=calculateDsr({...same,newLoanPrincipal:0.1,existingAnnualDebtPayment:0,dsrLimitRate:1e-300});
+  assert.equal(zero.success,true);
+  assert.equal(zero.data.base.totalAnnualDebtPayment,0);
+  assert.equal(zero.data.base.status,"withinLimit");
+});
+test("DSR copy communicates exact limit, comparison and fractional gap without changing existing numbers", () => {
+  const input={...baseInput, newLoanPrincipal:1, annualInterestRate:0, termMonths:12, interestRateType:"fixed", fixedRatePeriodMonths:12, rateResetPeriodMonths:12, stressInterestRate:0, existingAnnualDebtPayment:24003000-1, dsrLimitRate:40.005};
+  const r=calculateDsr(input);
+  assert.equal(r.success,true);
+  const text=buildDsrResultText(r.data);
+  assert.match(text,/DSR 기준: 40\.005%/);
+  assert.ok(text.includes("한도와 일치"));
+  assert.ok(text.includes("반올림 전"));
+  const below=calculateDsr({...input, annualIncome:99999999.5, existingAnnualDebtPayment:39999999, dsrLimitRate:40});
+  assert.equal(below.success,true);
+  const near=buildDsrResultText(below.data);
+  assert.ok(near.includes("한도 초과"));
+  assert.ok(near.includes("0.01%p 미만"));
+  assert.ok(near.includes("1원 미만"));
+});
+
+test("DSR copy shows a nonzero exact gap even when the legacy displayed room is zero", () => {
+  const input={...baseInput, newLoanPrincipal:1, annualInterestRate:0, termMonths:12, interestRateType:"fixed", fixedRatePeriodMonths:12, rateResetPeriodMonths:12, stressInterestRate:0};
+  const cases=[
+    [17997000,30.005,"withinLimit","\ud55c\ub3c4 \uc774\ub0b4 \u00b7 \uc5ec\uc720"],
+    [18003000,30.015,"withinLimit","\ud55c\ub3c4 \uc774\ub0b4 \u00b7 \uc5ec\uc720"],
+    [18093000,30.145,"exceedsLimit","\ud55c\ub3c4 \ucd08\uacfc"],
+  ];
+  for (const [total,limit,expected,direction] of cases) {
+    const r=calculateDsr({...input, annualIncome:60000000, existingAnnualDebtPayment:total-1, dsrLimitRate:limit});
+    assert.equal(r.success,true);
+    for (const key of ["base","officialStressed","stressed"]) {
+      assert.equal(r.data[key].status,expected);
+      assert.ok(r.data[key].remainingDsrRateRoom===0,"fixture must retain legacy rounded zero");
+      assert.equal(Math.abs(r.data[key].remainingAnnualPaymentRoom),6000);
+    }
+    const text=buildDsrResultText(r.data);
+    assert.equal(text.split(direction+" 0.01%p \uc774\uc0c1 (\ubc18\uc62c\ub9bc \uc804 \uae30\uc900)").length-1,3);
+    assert.ok(!text.includes("\uc57d 0%p (\ud45c\uc2dc\uac12 \uae30\uc900)"));
+  }
+  const tie=calculateDsr({...input, annualIncome:60000000, existingAnnualDebtPayment:18008999, dsrLimitRate:30.015});
+  assert.equal(tie.success,true);
+  assert.equal(buildDsrResultText(tie.data).split("\ud55c\ub3c4\uc640 \uc77c\uce58").length-1,3);
+});

@@ -1,0 +1,37 @@
+.panel {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--gb-line);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+.panel h2 { margin: 0; color: var(--gb-ink); font-size: 1.25rem; }
+.panel p { margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
+.help { color: var(--gb-muted); font-size: 0.875rem; }
+.fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.field { display:grid; gap:6px; min-width:0; } .fields label { font-weight:700; font-size:0.9rem; }
+.inputWrap { display:flex; align-items:center; gap:6px; min-width:0; border:1px solid var(--gb-input-line); border-radius:10px; padding:0 10px; color:var(--gb-muted); }
+.inputWrap:focus-within { outline:2px solid var(--gb-focus); outline-offset:2px; }
+.inputWrap input { min-width:0;width:100%; min-height:44px; border:none; background:transparent; font:inherit; color:var(--gb-ink); outline:none; }
+.actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.actions button { min-height:44px; border-radius:10px; border:1px solid var(--gb-primary); background:var(--gb-primary); color:#fff; font:inherit; font-weight:700; padding:8px 12px; cursor:pointer; }
+.actions button + button { background:#fff; color:var(--gb-primary); }
+.actions button:disabled { background:var(--gb-muted); border-color:var(--gb-muted); cursor:default; }
+.actions button:focus-visible { outline:2px solid var(--gb-focus); outline-offset:2px; }
+.notice { color:var(--gb-warning); background:var(--gb-warning-soft); padding:10px; border-radius:8px; }
+.progress { display:grid;gap:6px; font-size:0.85rem; }
+.progress progress { width:100%; }
+.result { display:grid;gap:12px; }
+.points { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px; }
+.point { min-width:0;border:1px solid var(--gb-line);border-radius:10px;padding:12px;display:grid;gap:6px; }
+.point strong { font-size:1.2rem;overflow-wrap:anywhere;color:var(--gb-ink); }
+.pointLabel { font-size:.85rem;color:var(--gb-muted); }
+.point dl { margin:0; display:grid;gap:7px; }
+.point dl div { display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px; font-size:.8rem; }
+.point dt { color:var(--gb-muted); }
+.point dd { margin:0;font-weight:600; }
+.pass { color:#146239;font-weight:700; }
+.fail { color:var(--gb-error);font-weight:700; }
+@media (max-width: 480px) { .fields { grid-template-columns:minmax(0,1fr); } .points { grid-template-columns:minmax(0,1fr); } }
+

@@ -16,6 +16,9 @@ import {
 } from "@/lib/calculators/dsr";
 import {
   buildDsrResultText,
+  DSR_LIMIT_PRECISION_NOTICE,
+  formatDsrLimitRate,
+  formatDsrLimitComparison,
   DSR_STORAGE_KEY,
   formatNumericInput,
   formatMultiplier,
@@ -579,22 +582,26 @@ export function DsrCalculator() {
             )}
             <p className={styles.summaryValue}>{formatRate(result.base.dsrRate)}</p>
             <p className={styles.muted}>{result.base.interpretation}</p>
+            <p className={styles.notice}>DSR 기준: {formatDsrLimitRate(result.input.dsrLimitRate)}. {DSR_LIMIT_PRECISION_NOTICE}</p>
 
             <div className={styles.comparisonGrid}>
               <article>
                 <h3>일반 DSR</h3>
                 <p>{formatRate(result.base.dsrRate)}</p>
                 <p>{formatWon(result.base.totalAnnualDebtPayment)} / 년</p>
+                <p>{formatDsrLimitComparison(result.input, result.base)}</p>
               </article>
               <article>
                 <h3>공식 스트레스 DSR</h3>
                 <p>{formatRate(result.officialStressed.dsrRate)}</p>
                 <p>{formatWon(result.officialStressed.totalAnnualDebtPayment)} / 년</p>
+                <p>{formatDsrLimitComparison(result.input, result.officialStressed)}</p>
               </article>
               <article>
                 <h3>사용자 금리상승 시나리오</h3>
                 <p>{formatRate(result.stressed.dsrRate)}</p>
                 <p>{formatWon(result.stressed.totalAnnualDebtPayment)} / 년</p>
+                <p>{formatDsrLimitComparison(result.input, result.stressed)}</p>
               </article>
             </div>
 
@@ -663,8 +670,8 @@ export function DsrCalculator() {
               <div>
                 <dt>DSR 기준 대비</dt>
                 <dd>
-                  {result.base.remainingDsrRateRoom >= 0 ? "여유 " : "초과 "}
-                  {formatRate(Math.abs(result.base.remainingDsrRateRoom))}
+                  {formatDsrLimitComparison(result.input, result.base)}
+
                 </dd>
               </div>
             </dl>
@@ -693,7 +700,7 @@ export function DsrCalculator() {
             <ResultDecisionLayer
               meaning={`${result.base.interpretation} 공식 스트레스 DSR은 ${formatRate(result.officialStressed.dsrRate)}로, 일반 DSR과 별도로 심사 여유를 확인하는 값입니다.`}
               appliedRules={[
-                `일반 DSR 기준 대비 ${result.base.remainingDsrRateRoom >= 0 ? "여유" : "초과"} ${formatRate(Math.abs(result.base.remainingDsrRateRoom))}`,
+                `일반 DSR 기준 대비 ${formatDsrLimitComparison(result.input, result.base)}`,
                 `공식 스트레스 금리 ${formatPercentPoint(result.officialStressPolicy.finalStressRate)} ${result.officialStressPolicy.applicable ? "적용" : "미적용"}`,
                 `DSR 산정만기 ${result.base.newLoanPayment.assessmentMaturityMonths}개월`,
               ]}

@@ -310,9 +310,18 @@
   overflow-wrap: anywhere;
 }
 
-.primaryResult > span:last-child {
+.primaryResult > span:last-of-type {
   color: var(--gb-muted);
   font-size: 0.9rem;
+}
+
+.primaryResult .precisionNotice {
+  max-width: 100%;
+  margin: 4px 0 0;
+  color: var(--gb-ink);
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 .resultList {

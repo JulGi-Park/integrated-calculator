@@ -138,6 +138,33 @@ function hasRequiredCalculationFields(
   return isFiniteNumber(input.adCost) && isFiniteNumber(input.adRevenue);
 }
 
+// Values passed here are finite, non-negative validated Numbers. Their canonical
+// decimal strings define the comparison contract, including exponent notation.
+function roasDecimal(value: number): { coefficient: bigint; exponent: number } {
+  const [mantissa, scientific = "0"] = value.toString().split("e");
+  const [whole, fraction = ""] = mantissa.split(".");
+  const exponent = Number(scientific) - fraction.length;
+  // Finite Number canonical strings use at most 17 significant decimal digits
+  // and scientific exponents from -324 to +308. Bound BigInt work explicitly.
+  if (!Number.isInteger(exponent) || Math.abs(exponent) > 340) {
+    throw new RangeError("ROAS canonical decimal exponent is out of range.");
+  }
+  return { coefficient: BigInt(whole + fraction), exponent };
+}
+
+function meetsRoasTarget(adCost: number, adRevenue: number, targetRoas: number): boolean {
+  const cost = roasDecimal(adCost);
+  const revenue = roasDecimal(adRevenue);
+  const target = roasDecimal(targetRoas);
+  const leftExponent = revenue.exponent + 2;
+  const rightExponent = cost.exponent + target.exponent;
+  const sharedExponent = Math.min(leftExponent, rightExponent);
+  // Each scale is non-negative and at most 1022 with the bounded exponents above.
+  const left = revenue.coefficient * BigInt(10) ** BigInt(leftExponent - sharedExponent);
+  const right = cost.coefficient * target.coefficient * BigInt(10) ** BigInt(rightExponent - sharedExponent);
+  return left >= right;
+}
+
 export function calculateRoas(input: unknown): RoasCalculationResponse {
   const errors = validateRoasInput(input);
 
@@ -178,7 +205,7 @@ export function calculateRoas(input: unknown): RoasCalculationResponse {
       targetStatus:
         typeof targetRoas === "undefined"
           ? "NOT_SET"
-          : roasRate >= targetRoas
+          : meetsRoasTarget(input.adCost, input.adRevenue, targetRoas)
             ? "ACHIEVED"
             : "MISSED",
     },

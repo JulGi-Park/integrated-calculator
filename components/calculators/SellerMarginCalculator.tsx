@@ -25,6 +25,7 @@ import {
   type SellerMarginRawInputs,
 } from "./sellerMarginClientUtils";
 import styles from "./SellerMarginCalculator.module.css";
+import { TargetProfitPanel } from "./TargetProfitPanel";
 import { CalculatorLayout } from "@/components/ui/CalculatorLayout";
 import { CalculatorPanel } from "@/components/ui/CalculatorPanel";
 import { FieldShell } from "@/components/ui/FieldShell";
@@ -589,6 +590,9 @@ export function SellerMarginCalculator() {
             </div>
           )}
         </div>
+        {result && calculatedInput && !isResultStale && errors.length === 0 && (
+          <TargetProfitPanel key={JSON.stringify(input)} source={input} />
+        )}
       </CalculatorPanel>
     </CalculatorLayout>
   );

@@ -104,6 +104,15 @@ export function SellerMarginContent() {
         </p>
       </section>
 
+      <section className={styles.section} aria-labelledby="target-profit-guide-title">
+        <div className={styles.sectionHeading}>
+          <h2 id="target-profit-guide-title">목표 수익 방어판 사용 안내</h2>
+          <p>위 주문 손익 계산이 끝나면 1개 주문·판매자 할인 0원·고객 배송비 0원 조건에서 목표 순이익률과 판매가 상한(1~100,000원)을 직접 설정할 수 있습니다. 원가·판매자 배송비·배분 광고비·기타 비용과 기존 두 수수료율을 그대로 사용합니다.</p>
+        </div>
+        <p>가상 예시: 개당 원가 20,000원, 기타 비용 0원, 플랫폼 수수료 10%, 결제 수수료 0%, 목표 순이익률 20%라면 1원부터 실제 계산한 최초 달성 판매가는 28,572원입니다. 직전 28,571원은 표시 순이익률이 20.00%라도 정확한 순이익률이 20% 미만입니다.</p>
+        <p className={styles.roundingNote}>반올림 경계 확인: 원가 500원과 두 수수료율이 각각 27.5%, 나머지 비용 0원, 목표 20%일 때 1,998원에서 달성하더라도 다음 가격인 1,999원에서는 두 수수료가 함께 올라 목표를 미달합니다. 1원부터 최초 달성 가격까지 순서대로 확인하므로 확인 범위 내 최소값만 뜻하며, 상한 이후는 확인하지 않습니다. 세금·반품·실제 플랫폼별 요율은 자동 적용하지 않으며 실제 판매 수익을 보장하지 않습니다.</p>
+      </section>
+
       <section className={styles.section} aria-labelledby="formula-title">
         <div className={styles.sectionHeading}>
           <h2 id="formula-title">계산 기준과 계산식</h2>
