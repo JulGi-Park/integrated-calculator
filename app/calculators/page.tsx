@@ -35,6 +35,7 @@ export default function CalculatorsPage() {
         </p>
       </div>
 
+      <p className={styles.labJump}><a href="#decision-lab">생활경제 선택 실험실 · 내 상황 비교하기</a></p>
       <CalculatorCategoryFilter calculators={CALCULATOR_REGISTRY} />
 
       <div className="calculator-guide" aria-label="계산기 선택 안내">

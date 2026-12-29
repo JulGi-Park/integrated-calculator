@@ -2,7 +2,7 @@
 import {useState} from "react";
 import {cashCalendar} from "@/lib/decision-lab/cash";
 import {won} from "@/lib/decision-lab/whole";
-import {fieldInt,focusIssue,NumericField,InputIssue} from "./Fields";
+import {fieldInt,focusIssue,NumericField} from "./Fields";
 import s from "./DecisionLab.module.css";
 type Row={id:number;kind:"in"|"out";amount:string;from:string;to:string};
 const blank=(id:number):Row=>({id,kind:"out",amount:"",from:"",to:""});

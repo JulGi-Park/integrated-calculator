@@ -32,3 +32,4 @@
   :global(.site-main):has(> .catalog) { width: calc(100% - 32px); }
   .catalog :is(:global(.calculator-guide), :global(.calculator-grid)) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
+.labJump { margin: 0 0 14px; }.labJump a { display:inline-flex;align-items:center;min-height:44px;color:#235dcc;font-weight:700; }

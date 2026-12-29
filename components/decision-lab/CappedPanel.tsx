@@ -12,7 +12,7 @@ export function CappedPanel(){
  const [result,setResult]=useState<ReturnType<typeof allocateCapped>|null>(null),[error,setError]=useState("");
  function invalidate(){setResult(null);setError("");}
  function change(id:number,key:"weight"|"cap",value:string){setRows(rows.map(r=>r.id===id?{...r,[key]:value}:r));invalidate();}
- function calculate(){invalidate();try{const t=fieldInt("split-total",total);let w:number[]=[],c:number[]=[];for(const r of rows){w.push(fieldInt("split-weight-"+r.id,r.weight,1,1_000_000));c.push(fieldInt("split-cap-"+r.id,r.cap));}setResult(allocateCapped(t,w,c));}catch(e){focusIssue(e,setError);}}
+ function calculate(){invalidate();try{const t=fieldInt("split-total",total);const w:number[]=[],c:number[]=[];for(const r of rows){w.push(fieldInt("split-weight-"+r.id,r.weight,1,1_000_000));c.push(fieldInt("split-cap-"+r.id,r.cap));}setResult(allocateCapped(t,w,c));}catch(e){focusIssue(e,setError);}}
  function example(){setRows([{id:0,weight:"1",cap:"40000"},{id:1,weight:"1",cap:"40000"},{id:2,weight:"1",cap:"30000"}]);setNextId(3);setTotal("100001");invalidate();}
  function reset(){setRows(defaultRows());setNextId(3);setTotal("");invalidate();}
  return <div><p>각 참여자는 합의한 정수 가중치와 최대 부담 금액을 입력합니다. 상한을 넘는 몫을 다른 사람에게 비례 재분배하고, 남는 원 단위는 소수 잔여가 큰 사람부터 배정합니다. 소수 잔여가 같으면 입력 순서입니다.</p>

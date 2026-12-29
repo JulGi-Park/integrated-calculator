@@ -28,7 +28,7 @@ export function QuotePanel(){
  {error==="internal"&&<p role="alert" className={s.error}>계산하지 못했습니다. 입력을 확인하세요.</p>}
  {result&&<section className={s.results} aria-label="견적 범위 비교 결과">
  {result.status==="UNRANKED"?<><p role="status" className={s.summary}>순위 보류: 미확인 비용이 있어 총 비용을 비교할 수 없습니다.</p><p>입력한 확인 비용 하한만 A {won(result.knownMin[0])} / B {won(result.knownMin[1])}</p><ul>{result.unknownRows.map(r=><li key={r.row+"-"+r.side}>{r.side} {rows[r.row].label} 확인 필요</li>)}</ul></>:<>
- <p role="status" className={s.summary}>{result.status==="A_ALWAYS_LOWER"?"입력 범위 안에서 A의 비용이 더 낮습니다.":result.status==="B_ALWAYS_LOWER"?"입력 범위 안에서 B의 비용이 더 낮습니다.":result.status==="TIE"?"확정 금액 동률":"가격 우열 미확정: 두 견적의 비용 범위가 겹칩니다."}</p><p>A 비용: {range(result.a)}</p><p>B 비용: {range(result.b)}</p><p>A − B: {range(result.difference)} (음수는 A가 낮고 양수는 B가 낮음)</p></>}
+ <p role="status" className={s.summary}>{result.status==="A_ALWAYS_LOWER"?"입력 범위 안에서 A의 비용이 더 낮습니다.":result.status==="B_ALWAYS_LOWER"?"입력 범위 안에서 B의 비용이 더 낮습니다.":result.status==="TIE"?"확정 금액 동률":result.difference[1]===0?"A가 비싸지 않지만 경계에서 동률 가능: 엄격한 우위 미확정.":result.difference[0]===0?"B가 비싸지 않지만 경계에서 동률 가능: 엄격한 우위 미확정.":"가격 우열 미확정: 두 견적의 비용 범위가 겹칩니다."}</p><p>A 비용: {range(result.a)}</p><p>B 비용: {range(result.b)}</p><p>A − B: {range(result.difference)} (음수는 A가 낮고 양수는 B가 낮음)</p></>}
  <p>범위를 독립적으로 합산한 산술 결과입니다. 실제 비용이 서로 연동되거나 견적 범위가 다르면 비교하지 마세요. 업체 품질·계약·세금 판단이나 구매 권고가 아닙니다.</p>
  </section>}
  </div>;
