@@ -42,7 +42,7 @@ const NO_STORE = { "Cache-Control": "no-store", "X-Robots-Tag": PREVIEW_ROBOTS }
 const escape = escapeKnowledgeSeoHtml;
 const PUBLIC_PAGE_SIZE = 10;
 const MAX_SITEMAP_PAGES = 100;
-const RELATED_QUESTION_LIMIT = 5;
+export const RELATED_QUESTION_LIMIT = 5;
 
 export type KnowledgePagesEnv = KnowledgeGateEnv & KnowledgeTransportEnv & {
   NEXT_PUBLIC_ENABLE_KNOWLEDGE_PREVIEW?: string;
@@ -152,12 +152,12 @@ export function renderKnowledgeSitemap(items: PublicListQuestion[]): string {
 
 export const knowledgeSitemapHeaders = { "Content-Type": "application/xml; charset=UTF-8", ...NO_STORE };
 
-export async function fetchPublishedQuestion(runtime: Runtime, id: string): Promise<PublicQuestion | null> {
+export async function fetchPublishedQuestion(runtime: Runtime, id: string, timeoutMs?: number): Promise<PublicQuestion | null> {
   let stage = "fetch";
   let upstreamStatus: number | null = null;
   let upstreamContentType: string | null = null;
   try {
-    const response = await knowledgeServiceFetch(runtime, knowledgeReadRequest(`/questions/${encodeURIComponent(id)}`));
+    const response = await knowledgeServiceFetch(runtime, knowledgeReadRequest(`/questions/${encodeURIComponent(id)}`), timeoutMs);
     upstreamStatus = response.status;
     upstreamContentType = response.headers.get("content-type");
     if (response.status === 404) return null;

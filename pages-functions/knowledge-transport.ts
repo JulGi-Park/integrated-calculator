@@ -10,14 +10,14 @@ export type KnowledgeTransportEnv = {
 };
 
 /** Binding only: no Internet fallback, including when the binding is missing. */
-export async function knowledgeServiceFetch(env: KnowledgeTransportEnv, request: Request): Promise<Response> {
+export async function knowledgeServiceFetch(env: KnowledgeTransportEnv, request: Request, timeoutMs = 8000): Promise<Response> {
   if (!isKnowledgeVisitorRequest(new URL(request.url).pathname, request.method)) throw new Error("KNOWLEDGE_PUBLIC_PATH_DENIED");
   if (!env.KNOWLEDGE_SERVICE || typeof env.KNOWLEDGE_SERVICE.fetch !== "function") throw new Error("KNOWLEDGE_SERVICE_MISSING");
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const timedOut = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => { controller.abort(); reject(new Error("KNOWLEDGE_SERVICE_TIMEOUT")); }, 8000);
+      timer = setTimeout(() => { controller.abort(); reject(new Error("KNOWLEDGE_SERVICE_TIMEOUT")); }, timeoutMs);
     });
     const response = await Promise.race([
       env.KNOWLEDGE_SERVICE.fetch(new Request(request, { redirect: "manual", signal: controller.signal })), timedOut,
