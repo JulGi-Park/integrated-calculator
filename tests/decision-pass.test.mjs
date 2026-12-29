@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";import test from "node:test";import {comparePass} from "../lib/decision-lab/pass.ts";
+const base={price:60000,visits:[1,2,3,21,22,23],start:1,end:20,capacity:5,dropFee:15000,horizon:31};
+test("same average may hide invalid visits",()=>{let r=comparePass(base);assert.deepEqual(r.covered,[1,2,3]);assert.deepEqual(r.outsideOrExtra,[21,22,23]);assert.equal(r.unused,2);assert.equal(r.passTotal,105000);assert.equal(r.payEach,90000);});
+test("boundaries inclusive plus day after excluded",()=>{let r=comparePass({...base,start:2,end:20,visits:[1,2,20,21]});assert.deepEqual(r.covered,[2,20]);assert.deepEqual(r.outsideOrExtra,[1,21]);});
+test("capacity overflow counts extra",()=>{let r=comparePass({...base,capacity:2,visits:[4,2,3]});assert.deepEqual(r.covered,[2,3]);assert.deepEqual(r.outsideOrExtra,[4]);});
+test("no visits still has purchase cost",()=>{let r=comparePass({...base,visits:[]});assert.equal(r.passTotal,60000);assert.equal(r.payEach,0);assert.equal(r.unused,5);});
+test("exact tie",()=>assert.equal(comparePass({...base,visits:[1,2,3,4]}).delta,0));
+test("valid inexpensive pass",()=>assert.equal(comparePass({...base,price:0}).delta,-45000));
+test("duplicate day rejected",()=>assert.throws(()=>comparePass({...base,visits:[1,1]})));
+test("invalid horizon or inverted validity or negative cost",()=>{for(const x of [{horizon:20},{start:21,end:20},{price:-1},{capacity:0},{visits:[32]}])assert.throws(()=>comparePass({...base,...x}));});
+test("zero drop fee and zero price",()=>assert.equal(comparePass({...base,price:0,dropFee:0}).delta,0));
+test("not sorted input still presented chronological",()=>assert.deepEqual(comparePass({...base,visits:[3,1,2]}).covered,[1,2,3]));

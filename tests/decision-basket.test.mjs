@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { optimizeBasket } from "../lib/decision-lab/basket.ts";
+const offers=[{units:6,price:10000,stock:2,group:0},{units:4,price:7000,stock:3,group:0}];
+test("shared shipping threshold exact inclusive",()=>{const x=optimizeBasket(10,2,offers,[{fee:3000,freeAt:17000}]);assert.equal(x.total,17000);assert.deepEqual(x.packs,[1,1]);assert.deepEqual(x.shipping,[0]);assert.equal(x.extra,0);});
+test("one won threshold increase discloses tie and best single",()=>{const x=optimizeBasket(10,2,offers,[{fee:3000,freeAt:17001}]);assert.equal(x.total,20000);assert.equal(x.equalPriceCount,2);assert.deepEqual(x.packs,[1,1]);assert.deepEqual(x.bestSingle.packs,[2,0]);});
+test("different groups have independently paid delivery",()=>{let o=[offers[0],{...offers[1],group:1}];let x=optimizeBasket(10,0,o,[{fee:3000,freeAt:17000},{fee:2000,freeAt:17000}]);assert.equal(x.total,22000);assert.deepEqual(x.shipping,[3000,2000]);});
+test("extra packages may lower delivery-inclusive price",()=>{const x=optimizeBasket(4,4,[{units:4,price:7000,stock:2,group:0},{units:2,price:5000,stock:0,group:0}],[{fee:10000,freeAt:14000}]);assert.deepEqual(x.packs,[2,0]);assert.equal(x.total,14000);});
+test("inventory plus quantity impossible is explicit",()=>assert.equal(optimizeBasket(40,0,offers,[{fee:3000,freeAt:17000}]).status,"INFEASIBLE"));
+test("no overbuy",()=>assert.equal(optimizeBasket(11,0,offers,[{fee:0,freeAt:0}]).status,"INFEASIBLE"));
+test("zero need returns no purchase",()=>{const x=optimizeBasket(0,0,offers,[{fee:10000,freeAt:null}]);assert.equal(x.total,0);assert.deepEqual(x.packs,[0,0]);});
+test("quantity fit but no group shipping fee assumption impossible",()=>assert.throws(()=>optimizeBasket(10,5,[offers[0],{...offers[1],group:1}],[{fee:3000,freeAt:17000}])));
+test("input boundaries",()=>{for(const a of [[-1,2,offers,[{fee:0,freeAt:null}]],[10,2,[{...offers[0],stock:201},offers[1]],[{fee:0,freeAt:null}]],[10,2,[{...offers[0],units:0},offers[1]],[{fee:0,freeAt:null}]],[10,2,offers,[{fee:-1,freeAt:null}]]])assert.throws(()=>optimizeBasket(...a));});
+test("free shipping threshold zero does not charge used group",()=>assert.equal(optimizeBasket(6,0,offers,[{fee:3000,freeAt:0}]).total,10000));

@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";import {afterEach,test} from "node:test";import {JSDOM} from "jsdom";const dom=new JSDOM("<!doctype html><html><body></body></html>",{url:"http://localhost/calculators/"});for(const [name,value]of Object.entries({window:dom.window,document:dom.window.document,navigator:dom.window.navigator,HTMLElement:dom.window.HTMLElement,HTMLInputElement:dom.window.HTMLInputElement,Node:dom.window.Node,DOMException:dom.window.DOMException,getComputedStyle:dom.window.getComputedStyle.bind(dom.window),IS_REACT_ACT_ENVIRONMENT:true}))Object.defineProperty(globalThis,name,{value,configurable:true,writable:true});const {render,screen,cleanup}=await import("@testing-library/react");const userEvent=(await import("@testing-library/user-event")).default;const React=await import("react");afterEach(()=>cleanup());
+async function set(u,label,v){const input=screen.getByLabelText(label);await u.clear(input);if(v)await u.type(input,v);}
+const button=name=>screen.getByRole("button",{name});
+const {CashPanel}=await import("../components/decision-lab/CashPanel.tsx");
+async function load(u){render(React.createElement(CashPanel));await u.click(button("가상 사례 불러오기"));}
+async function calc(u){await u.click(button("현금 부족 범위 계산"));return screen.getByRole("region",{name:"현금 부족 범위 결과"}).textContent;}
+test("positive ending hides funding gap",async()=>{const u=userEvent.setup();await load(u);assert.match(await calc(u),/0원 ~ 100,000원/);});
+test("same-day ordering",async()=>{const u=userEvent.setup();await load(u);await set(u,"항목 2 가장 늦은 날","5");assert.match(await calc(u),/0원 ~ 100,000원/);});
+test("delayed receipt forces both cases gap",async()=>{const u=userEvent.setup();await load(u);await set(u,"항목 2 가장 빠른 날","6");assert.match(await calc(u),/100,000원 ~ 100,000원/);});
+test("adequate opening balance no shortage",async()=>{const u=userEvent.setup();await load(u);await set(u,"시작 현금 (원)","300000");assert.match(await calc(u),/0원 ~ 0원/);});
+test("invalid range and stale output",async()=>{const u=userEvent.setup();await load(u);await calc(u);await set(u,"항목 2 가장 늦은 날","4");assert.equal(screen.queryByRole("region",{name:"현금 부족 범위 결과"}),null);await u.click(button("현금 부족 범위 계산"));assert.equal(screen.getByLabelText("항목 2 가장 늦은 날").getAttribute("aria-invalid"),"true");});

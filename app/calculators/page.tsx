@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CalculatorCategoryFilter } from "@/components/calculators/CalculatorCategoryFilter";
+import { DecisionLab } from "@/components/decision-lab/DecisionLab";
 import { CALCULATOR_REGISTRY } from "@/lib/calculatorRegistry";
 
 import styles from "./Catalog.module.css";
@@ -44,6 +45,7 @@ export default function CalculatorsPage() {
         <article><h2>투자</h2><p>물타기·평단가처럼 추가 매수 후 평균단가와 손익 기준을 확인합니다.</p></article>
         <article><h2>생활</h2><p>자동차 유지비와 국비지원 자격증 취득비용 등 생활 과정의 비용을 계산합니다.</p></article>
       </div>
+      <DecisionLab />
     </section>
   );
 }

@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { compareQuotes } from "../lib/decision-lab/quote.ts";
+test("identified cost may reverse ranking",()=>{let r=compareQuotes([[[900000,900000],[940000,940000]],[[0,80000],[0,0]]]);assert.equal(r.status,"OVERLAP");assert.deepEqual(r.difference,[-40000,40000]);assert.deepEqual(r.a,[900000,980000]);});
+test("one won definitive A",()=>assert.equal(compareQuotes([[[1,4],[5,7]]]).status,"A_ALWAYS_LOWER"));
+test("one won definitive B",()=>assert.equal(compareQuotes([[[9,10],[4,8]]]).status,"B_ALWAYS_LOWER"));
+test("exact tie",()=>assert.equal(compareQuotes([[[5,5],[5,5]]]).status,"TIE"));
+test("touching intervals cannot assert strictly cheaper",()=>assert.equal(compareQuotes([[[2,5],[5,9]]]).status,"OVERLAP"));
+test("unknown costs cannot be silently treated as zero",()=>{let r=compareQuotes([[null,[8,8]],[[5,5],[0,0]]]);assert.equal(r.status,"UNRANKED");assert.deepEqual(r.unknown,[true,false]);assert.deepEqual(r.knownMin,[5,8]);});
+test("both unknowns and zero confirmed remain distinct",()=>assert.deepEqual(compareQuotes([[null,null],[[0,0],[0,0]]]).unknown,[true,true]));
+test("large integer ranges exact",()=>assert.deepEqual(compareQuotes([[[999999999999,1000000000000],[999999999999,999999999999]]]).difference,[0,1]));
+test("invalid negative, reversed, decimal, empty input",()=>{for(const v of [[],[[[-1,3],[0,0]]],[[[10,8],[0,0]]],[[[0.5,2],[0,0]]],[[[2,2]]]])assert.throws(()=>compareQuotes(v));});
+test("multiple independent range sums conserved",()=>{let r=compareQuotes([[[0,10],[1,2]],[[5,8],[3,9]]]);assert.deepEqual(r.a,[5,18]);assert.deepEqual(r.b,[4,11]);assert.deepEqual(r.difference,[-6,14]);});

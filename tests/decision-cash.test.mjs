@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";import test from "node:test";import {cashCalendar} from "../lib/decision-lab/cash.ts";
+const base=[{kind:"out",amount:200000,from:5,to:5},{kind:"in",amount:300000,from:5,to:7}];
+test("positive ending balance can hide a gap",()=>{let r=cashCalendar(100000,base,10);assert.equal(r.optimistic.end,200000);assert.equal(r.conservative.end,200000);assert.equal(r.optimistic.additional,0);assert.equal(r.conservative.additional,100000);assert.equal(r.conservative.firstDeficit,5);});
+test("same date ordering changes minimum",()=>{let r=cashCalendar(0,[{kind:"in",amount:10,from:1,to:1},{kind:"out",amount:10,from:1,to:1}],1);assert.equal(r.optimistic.additional,0);assert.equal(r.conservative.additional,10);});
+test("independent earliest payment and latest receipt",()=>{let r=cashCalendar(0,[{kind:"out",amount:10,from:1,to:3},{kind:"in",amount:10,from:1,to:2}],3);assert.equal(r.optimistic.additional,0);assert.equal(r.conservative.additional,10);});
+test("no deficit with sufficient opening cash",()=>{let r=cashCalendar(500000,base,10);assert.equal(r.conservative.additional,0);assert.equal(r.conservative.firstDeficit,null);});
+test("empty rows maintain starting cash",()=>assert.equal(cashCalendar(100,[],1).conservative.end,100));
+test("zero amounts never false deficit",()=>assert.equal(cashCalendar(0,[{kind:"out",amount:0,from:1,to:1}],1).conservative.additional,0));
+test("balance exactly zero",()=>assert.equal(cashCalendar(1,[{kind:"out",amount:1,from:1,to:1}],1).conservative.firstDeficit,null));
+test("invalid dates/amounts/direction",()=>{for(const v of [[-1,[],1],[0,[{kind:"in",amount:1,from:2,to:1}],3],[0,[{kind:"in",amount:1,from:1,to:4}],3],[0,[{kind:"in",amount:-1,from:1,to:1}],3],[0,[{kind:"unknown",amount:1,from:1,to:1}],3]])assert.throws(()=>cashCalendar(...v));});
+test("same kind multiple events no lost amounts",()=>{let r=cashCalendar(0,[{kind:"out",amount:3,from:1,to:1},{kind:"out",amount:4,from:1,to:1},{kind:"in",amount:5,from:2,to:2}],2);assert.equal(r.conservative.minimum,-7);assert.equal(r.conservative.end,-2);});
+test("explicit horizon inclusive",()=>assert.equal(cashCalendar(0,[{kind:"in",amount:100,from:366,to:366}],366).conservative.end,100));
