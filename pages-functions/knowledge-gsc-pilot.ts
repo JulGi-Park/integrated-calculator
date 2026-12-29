@@ -2,14 +2,17 @@
 // A changed title/body/category/answer disables the affected edge until editorial re-review.
 import type { PublicListQuestion, PublicQuestion } from "./knowledge-seo";
 
-type Reviewed = { id: string; fingerprint: string };
+type Reviewed = { id: string; fingerprint: string; transitionalFingerprint?: string };
 const pilots: ReadonlyArray<Reviewed & { targets: readonly Reviewed[] }> = [
   {
     id: "c306937d-d1e8-4ccc-90cb-94028a49a680",
     fingerprint: "e56ab6728ee19d9a8a7329b9f232de4568d50a7ab5deea5aded80459e10d7ec4",
     targets: [
       { id: "a63066af-37bb-43a7-b34f-09f1b58eb7f0", fingerprint: "c8bb4be37469d7712047adedf5deda0e4068e7232072131ed8d7cebb478513b4" },
-      { id: "52c69872-2c7f-4b33-8e97-4747c07c8787", fingerprint: "3e2397b9fea0ed028f6b56e6c91811d8e79ff49c434ba0b89debfc0359a8e1db" },
+      // R23-A2 accepts only the reviewed before/after R23-C content during the guarded D1 correction.
+      { id: "52c69872-2c7f-4b33-8e97-4747c07c8787",
+        fingerprint: "3e2397b9fea0ed028f6b56e6c91811d8e79ff49c434ba0b89debfc0359a8e1db",
+        transitionalFingerprint: "a18e921b41c4c2990da03e378d43b871b492d87682fb2095e87332ef1ed31e19" },
     ],
   },
   {
@@ -28,7 +31,7 @@ async function reviewedContentMatches(expected: Reviewed, question: PublicQuesti
   const bytes = new TextEncoder().encode(JSON.stringify([question.title, question.body, question.category, question.answer.body]));
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)))
     .map(value => value.toString(16).padStart(2, "0")).join("");
-  return expected.fingerprint === hash;
+  return expected.fingerprint === hash || expected.transitionalFingerprint === hash;
 }
 
 export async function appendKnowledgeGscPilotLinks(question: PublicQuestion, existing: PublicListQuestion[],

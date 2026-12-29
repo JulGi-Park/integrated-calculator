@@ -91,3 +91,25 @@ test("R23-A: slow optional target aborts within the short budget without losing 
   assert.ok(aborted,"optional target must actually abort, not just be ignored");
   assert.ok(performance.now()-started<4500,"source must not wait for default 8s optional target ceiling");
 });
+
+// The approved R23-C answer is not checked into this public repository before its D1 publication.
+// Supply the exact reviewed candidate file for the pre-deployment compatibility gate.
+const candidatePath=process.env.R23_C_CANDIDATE_FILE;
+test("R23-A2: exact approved old and new 52c bodies retain all four links; third body does not",{skip:!candidatePath},async()=>{
+  const {createHash}=await import("node:crypto");
+  const sha=value=>createHash("sha256").update(value).digest("hex");
+  const raw=readFileSync(candidatePath);
+  assert.equal(sha(raw),"9867d60ee3429434585f12668f2384d500ba06ee4ac7d36da27f3dcb0ced1b3e");
+  const review=JSON.parse(raw.toString("utf8")).targets.find(row=>row.question_id===amortized.id);
+  assert.equal(review.status,"published");
+  assert.equal(review.title,amortized.title);
+  assert.equal(review.question_body,amortized.body);
+  assert.equal(review.answer_body,amortized.answer.body);
+  const updated={...amortized,answer:{body:review.candidate_answer_body}};
+  assert.equal(sha(updated.answer.body),"33df490e48d36d5b71823cb67a928209a7c21e5978bf18f1c1cee64f5013100c");
+  assert.equal(sha(JSON.stringify([updated.title,updated.body,updated.category,updated.answer.body])),"a18e921b41c4c2990da03e378d43b871b492d87682fb2095e87332ef1ed31e19");
+  await verify(loan,[daily,amortized]);
+  await verify(loan,[daily,updated],new Map([[updated.id,updated]]));
+  await verify(loan,[daily],new Map([[updated.id,{...updated,answer:{body:updated.answer.body+" third unapproved body"}}]]));
+  await verify(weekly,[amount,threshold]);
+});
