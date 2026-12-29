@@ -20,7 +20,7 @@ export type KnowledgePageFunctionContext = {
 
 type Runtime = KnowledgeTransportEnv & { environment: "preview" | "production";
   publicEnabled: boolean; indexEnabled: boolean; curatedEnabled: boolean };
-export type PublicListQuestion = KnowledgeAuthorDisplay & { id: string; title: string; category: string | null };
+export type PublicListQuestion = KnowledgeAuthorDisplay & { id: string; title: string; category: string | null; contentUpdatedAt?: string };
 type PublicQuestionPage = { items: PublicListQuestion[]; page: number; total: number; totalPages: number };
 export type PublicQuestion = {
   id: string;
@@ -42,6 +42,18 @@ const NO_STORE = { "Cache-Control": "no-store", "X-Robots-Tag": PREVIEW_ROBOTS }
 const escape = escapeKnowledgeSeoHtml;
 const PUBLIC_PAGE_SIZE = 10;
 const MAX_SITEMAP_PAGES = 100;
+// Significant SSR pilot links changed these pages outside D1's content timestamp.
+// Keep their loc entries; omit lastmod until a verified page-level date is tracked.
+const LASTMOD_UNTRACKED_PAGE_UPDATES = new Set([
+  "c306937d-d1e8-4ccc-90cb-94028a49a680",
+  "802f0d99-5153-4581-ae18-93b2ef4b3bfc",
+]);
+function validContentUpdatedAt(value: unknown): string | null {
+  // Match the Worker B1 field contract exactly; do not guess a date or timezone.
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u.test(value)) return null;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.getTime() <= Date.now() && date.toISOString() === value ? value : null;
+}
 export const RELATED_QUESTION_LIMIT = 5;
 
 export type KnowledgePagesEnv = KnowledgeGateEnv & KnowledgeTransportEnv & {
@@ -100,7 +112,9 @@ export async function fetchPublicQuestionPage(runtime: Runtime, page: number, ca
       || (candidate.status !== undefined && candidate.status !== "published")) {
       throw new Error("KNOWLEDGE_LIST_API_ITEM_INVALID");
     }
+    const contentUpdatedAt = validContentUpdatedAt(candidate.contentUpdatedAt);
     return { id, title: candidate.title, category: candidate.category,
+      ...(contentUpdatedAt === null ? {} : { contentUpdatedAt }),
       isEditorial: candidate.isEditorial === true,
       isAnonymous: candidate.isAnonymous !== false,
       nickname: candidate.isAnonymous === false && typeof candidate.nickname === "string" ? candidate.nickname : null };
@@ -147,7 +161,11 @@ export async function fetchRelatedKnowledgeQuestions(runtime: Runtime, question:
 export function renderKnowledgeSitemap(items: PublicListQuestion[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${items
     .toSorted((a, b) => a.id.localeCompare(b.id))
-    .map((item) => `<url><loc>${escape(knowledgeCanonical(item.id))}</loc></url>`).join("")}</urlset>`;
+    .map((item) => {
+      const date = LASTMOD_UNTRACKED_PAGE_UPDATES.has(item.id) ? null : validContentUpdatedAt(item.contentUpdatedAt);
+      const lastmod = date === null ? "" : `<lastmod>${escape(date)}</lastmod>`;
+      return `<url><loc>${escape(knowledgeCanonical(item.id))}</loc>${lastmod}</url>`;
+    }).join("")}</urlset>`;
 }
 
 export const knowledgeSitemapHeaders = { "Content-Type": "application/xml; charset=UTF-8", ...NO_STORE };
